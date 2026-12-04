@@ -2,12 +2,13 @@
 @import '@fontsource-variable/inter';
 
 /*
-  The whole site uses exactly four colours:
+  Four colours per mode:
     #FFFFFF  background (light) / headings (dark)
     #000000  headings (light)   / background (dark)
-    #757575  body text          (4.6:1 on both backgrounds)
+    #757575  body text, light mode (4.6:1 on white)
+    #A3A3A3  body text, dark mode  (8.3:1 on black) - a lighter grey for easier reading
     #1F6FEB  accent: buttons, sliders, active tab (4.6:1 on both)
-  Dark mode is the same palette with background and headings swapped.
+  Dark mode swaps background and headings and lightens the body grey.
   Tints (e.g. hairlines, the chart fill) are these colours at lower opacity, never new hues.
 */
 :root {
@@ -23,6 +24,7 @@
 .dark {
   --c-bg: #000000;
   --c-head: #ffffff;
+  --c-body: #a3a3a3;
   --c-line: color-mix(in srgb, #757575 45%, transparent);
   color-scheme: dark;
 }

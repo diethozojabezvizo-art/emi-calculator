@@ -31,7 +31,7 @@ The file `.github/workflows/deploy.yml` builds and publishes the site every time
 
 ## Design rules
 
-- Four colours only: `#FFFFFF`, `#000000`, `#757575` (body text) and `#1F6FEB` (accent). Dark mode swaps background and headings. Tailwind's default colours are removed in `src/index.css`, so nothing else can be used by accident.
+- Four colours per mode: `#FFFFFF`, `#000000`, a grey for body text and `#1F6FEB` (accent). Dark mode swaps background and headings and uses a lighter body grey (`#A3A3A3`, 8.3:1 on black; light mode uses `#757575`, 4.6:1 on white). Tailwind's default colours are removed in `src/index.css`, so nothing else can be used by accident.
 - One font: Inter, self-hosted.
 - Motion (Framer Motion) shares one set of timings in `src/components/motion.js`: soft springs with no bounce, staggered reveals, and exits faster than entrances. Everything is instant for people who turn on "reduce motion" on their device.
   - Rolling digits on headline figures (`RollingINR` in `src/components/ui.jsx`)
