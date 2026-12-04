@@ -89,3 +89,10 @@ export function formatMonths(total) {
   if (m) parts.push(`${m} ${m === 1 ? 'month' : 'months'}`)
   return parts.join(' ') || '0 months'
 }
+
+// "1 yr 5 mo", "2 yr", "7 mo"
+export function formatSooner(saved) {
+  const y = Math.floor(saved / 12)
+  const m = saved % 12
+  return [y && `${y} yr`, m && `${m} mo`].filter(Boolean).join(' ')
+}

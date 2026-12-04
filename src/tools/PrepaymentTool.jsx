@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { prepaymentEffect, formatINR, formatMonths } from '../lib/finance.js'
+import { prepaymentEffect, formatINR, formatMonths, formatSooner } from '../lib/finance.js'
 import { Field, GroupLabel, Headline, Reveal, RollingINR, Row, ToolLayout } from '../components/ui.jsx'
-import { MonthGrid } from '../components/visuals.jsx'
+import { TearCalendar } from '../components/visuals.jsx'
 import LoanFields from './LoanFields.jsx'
 
 export default function PrepaymentTool({ loan, setLoan }) {
@@ -33,13 +33,16 @@ export default function PrepaymentTool({ loan, setLoan }) {
           <Headline label="Interest saved" note={`by paying ${formatINR(payment)} after ${formatMonths(when)}`}>
             <RollingINR value={p.interestSaved} />
           </Headline>
-          <Reveal className="border-t border-line py-6">
-            <MonthGrid total={months} kept={p.newMonths} prepayMonth={when} />
-            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
-              <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-body" />Months you pay</span>
-              <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-body opacity-25" />Months saved</span>
-              <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-accent" />Part payment</span>
-            </div>
+          <Reveal className="border-t border-line pt-7 pb-6">
+            <TearCalendar months={p.newMonths} />
+            <p className="mt-6 text-xl font-semibold tracking-tight sm:text-2xl" aria-live="polite">
+              {p.monthsSaved > 0 ? (
+                <><span className="num text-accent">{p.monthsSaved}</span> EMIs gone · debt-free {formatSooner(p.monthsSaved)} sooner</>
+              ) : (
+                <span className="sr-only">No EMIs saved</span>
+              )}
+            </p>
+            <p className="mt-2 text-xs">Dates assume your first EMI is next month.</p>
           </Reveal>
           <dl>
             <Row label="Time saved" value={formatMonths(p.monthsSaved)} strong />

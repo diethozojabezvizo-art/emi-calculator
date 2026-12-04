@@ -103,28 +103,77 @@ export function BalanceCurve({ amount, rate, years }) {
   )
 }
 
-/* Prepayment: one dot per month; months you no longer pay drop away, latest first. */
-export function MonthGrid({ total, kept, prepayMonth }) {
-  const t = useMotionTokens()
+/* Prepayment: a tear-off desk calendar showing the month of the last EMI.
+   When a part payment shortens the loan, pages peel off and drift away. */
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const now = new Date()
+// First EMI is assumed next month, so the last EMI of an n-month loan is n months from now.
+const endOf = (n) => {
+  const d = new Date(now.getFullYear(), now.getMonth() + n, 1)
+  return { mon: MONTHS[d.getMonth()], year: d.getFullYear() }
+}
+
+function Page({ mon, year }) {
   return (
-    <div>
-      <div className="grid max-w-[320px] gap-[3px]" style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}
-        role="img" aria-label={`${kept} of ${total} monthly payments remain after the part payment.`}>
-        {Array.from({ length: total }, (_, i) => {
-          const month = i + 1
-          const saved = month > kept
-          return (
-            <m.span
-              key={month}
-              className={`aspect-square rounded-full ${month === prepayMonth ? 'bg-accent' : 'bg-body'}`}
-              initial={false}
-              animate={{ scale: saved ? 0.35 : month === prepayMonth ? 1.15 : 1, opacity: saved ? 0.22 : 1 }}
-              transition={t.reduce ? t.spring : { ...t.spring, delay: Math.min((total - month) * 0.004, 0.9) }}
-            />
-          )
-        })}
+    <div className="flex h-full flex-col items-center justify-center rounded-b-lg border border-t-0 border-body bg-bg">
+      <span className="text-xs font-medium uppercase tracking-[0.2em]">{mon}</span>
+      <span className="num mt-1 text-3xl font-semibold leading-none tracking-tight">{year}</span>
+      <span className="mt-2 text-[11px]">Last EMI</span>
+    </div>
+  )
+}
+
+export function TearCalendar({ months }) {
+  const t = useMotionTokens()
+  const [track, setTrack] = useState({ prev: months, seq: 0 })
+  const [flyers, setFlyers] = useState([])
+  const { prev, seq } = track
+  // When the loan gets shorter, queue one peeling page per month removed (up to 6).
+  if (months !== prev) {
+    if (months < prev && !t.reduce) {
+      const count = Math.min(prev - months, 6)
+      const pages = Array.from({ length: count }, (_, i) => ({ id: `${seq}-${i}`, n: prev - i, i }))
+      setFlyers((f) => [...f, ...pages].slice(-10))
+    }
+    setTrack({ prev: months, seq: seq + 1 })
+  }
+  const end = endOf(months)
+  return (
+    <div className="relative h-40 w-36 shrink-0 select-none" aria-hidden="true" style={{ perspective: 600 }}>
+      {/* the pad: two page edges peeking out below */}
+      <div className="absolute inset-x-2 top-3 bottom-[-8px] rounded-b-lg border border-t-0 border-body opacity-30" />
+      <div className="absolute inset-x-1 top-3 bottom-[-4px] rounded-b-lg border border-t-0 border-body opacity-60" />
+      {/* the top page */}
+      <div className="absolute inset-x-0 top-3 bottom-0">
+        <AnimatePresence mode="popLayout" initial={false}>
+          <m.div key={`${end.mon}${end.year}`} className="h-full"
+            initial={{ opacity: t.reduce ? 1 : 0.4 }} animate={{ opacity: 1 }} transition={t.enter}>
+            <Page {...end} />
+          </m.div>
+        </AnimatePresence>
       </div>
-      <p className="mt-3 text-xs">Each dot is one month · each row is two years</p>
+      {/* peeling pages: lift from the binding, tilt and drift away */}
+      {/* own presence scope, so pages animate even when the tool was the first thing loaded */}
+      <AnimatePresence>
+      {flyers.map((f) => (
+        <m.div key={f.id} className="absolute inset-x-0 top-3 bottom-0"
+          style={{ transformOrigin: '0% 0%', zIndex: 20 - f.i }}
+          initial={{ rotate: 0, x: 0, y: 0, opacity: 1, rotateX: 0 }}
+          animate={{ rotate: [0, -3, 24], rotateX: [0, 20, 40], x: [0, 6, 150], y: [0, 4, 36], opacity: [1, 1, 0] }}
+          transition={{
+            duration: 0.85, delay: f.i * 0.11, ease: ['easeOut', 'easeIn'], times: [0, 0.22, 1],
+            opacity: { duration: 0.85, delay: f.i * 0.11, times: [0, 0.75, 1] },
+          }}
+          onAnimationComplete={() => setFlyers((list) => list.filter((x) => x.id !== f.id))}>
+          <Page {...endOf(f.n)} />
+        </m.div>
+      ))}
+      </AnimatePresence>
+      {/* the binding strip with two slots */}
+      <div className="absolute inset-x-0 top-0 z-30 h-4 rounded-t-lg bg-body">
+        <span className="absolute top-1.5 left-7 h-1 w-5 rounded-full bg-bg" />
+        <span className="absolute top-1.5 right-7 h-1 w-5 rounded-full bg-bg" />
+      </div>
     </div>
   )
 }
