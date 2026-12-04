@@ -1,0 +1,37 @@
+# EMI Calculator India
+
+A minimalist loan EMI calculator in Indian rupees. Six tools: EMI, repayment schedule (with Excel download), prepayment planner, loan comparison, affordability check and rate change check.
+
+Built with React, Vite, Tailwind CSS and Framer Motion. No server needed: it is a static site that runs free on GitHub Pages.
+
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org) 20 or newer.
+
+```bash
+npm install
+npm run dev      # opens a live-reloading site at http://localhost:5173
+npm test         # checks the maths (₹25,00,000 at 8.1% for 24 years = ₹19,715 EMI)
+npm run build    # makes the final site in the dist/ folder
+```
+
+## Publish on GitHub Pages
+
+The file `.github/workflows/deploy.yml` builds and publishes the site every time you push to the `main` branch.
+
+1. Create a new empty repository on GitHub (no README).
+2. Push this folder to it:
+   ```bash
+   git remote add origin https://github.com/YOUR-USERNAME/YOUR-REPO.git
+   git push -u origin main
+   ```
+3. On GitHub open the repository, go to **Settings → Pages**, and under **Build and deployment → Source** choose **GitHub Actions**.
+4. Open the **Actions** tab, and re-run the "Deploy to GitHub Pages" workflow if the first run happened before step 3.
+5. Your site will be live at `https://YOUR-USERNAME.github.io/YOUR-REPO/`.
+
+## Design rules
+
+- Four colours only: `#FFFFFF`, `#000000`, `#757575` (body text) and `#1F6FEB` (accent). Dark mode swaps background and headings. Tailwind's default colours are removed in `src/index.css`, so nothing else can be used by accident.
+- One font: Inter, self-hosted.
+- Two animations only: the EMI figure counts up (`AnimatedINR` in `src/components/ui.jsx`) and tools fade when switching tabs (`src/App.jsx`). Both are turned off for people who set "reduce motion" on their device.
+- The maths lives in `src/lib/finance.js` and is tested in `src/lib/finance.test.js`.

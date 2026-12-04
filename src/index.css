@@ -1,0 +1,131 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+/*
+  The whole site uses exactly four colours:
+    #FFFFFF  background (light) / headings (dark)
+    #000000  headings (light)   / background (dark)
+    #757575  body text          (4.6:1 on both backgrounds)
+    #1F6FEB  accent: buttons, sliders, active tab (4.6:1 on both)
+  Dark mode is the same palette with background and headings swapped.
+*/
+:root {
+  --c-bg: #ffffff;
+  --c-head: #000000;
+  --c-body: #757575;
+  --c-accent: #1f6feb;
+  --c-on-accent: #ffffff;
+  /* hairlines are the body grey at low opacity, not a new colour */
+  --c-line: color-mix(in srgb, #757575 28%, transparent);
+  color-scheme: light;
+}
+.dark {
+  --c-bg: #000000;
+  --c-head: #ffffff;
+  --c-line: color-mix(in srgb, #757575 45%, transparent);
+  color-scheme: dark;
+}
+
+@theme inline {
+  /* remove Tailwind's default colours so nothing outside the palette can be used */
+  --color-*: initial;
+  --color-bg: var(--c-bg);
+  --color-head: var(--c-head);
+  --color-body: var(--c-body);
+  --color-accent: var(--c-accent);
+  --color-on-accent: var(--c-on-accent);
+  --color-line: var(--c-line);
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  background: var(--c-bg);
+  color: var(--c-body);
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv11', 'ss01';
+  line-height: 1.55;
+}
+h1, h2, h3, summary {
+  color: var(--c-head);
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+button, summary, label, select {
+  cursor: pointer;
+}
+
+/* Range slider: accent fill up to the thumb, hairline track after. No transitions. */
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+  --pct: 50%;
+}
+input[type='range']:focus-visible {
+  outline: none;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--c-accent) var(--pct), var(--c-line) var(--pct));
+}
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 999px;
+  background: var(--c-accent);
+  border: 3px solid var(--c-bg);
+  box-shadow: 0 0 0 1px var(--c-accent);
+}
+input[type='range']:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 1px var(--c-accent), 0 0 0 5px var(--c-line);
+}
+input[type='range']::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--c-line);
+}
+input[type='range']::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--c-accent);
+}
+input[type='range']::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--c-accent);
+  border: 3px solid var(--c-bg);
+  box-shadow: 0 0 0 1px var(--c-accent);
+}
+
+/* FAQ: hide the default disclosure triangle, we draw a plus sign */
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+details[open] .faq-icon-v {
+  display: none;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
