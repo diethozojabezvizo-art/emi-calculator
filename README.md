@@ -33,5 +33,9 @@ The file `.github/workflows/deploy.yml` builds and publishes the site every time
 
 - Four colours only: `#FFFFFF`, `#000000`, `#757575` (body text) and `#1F6FEB` (accent). Dark mode swaps background and headings. Tailwind's default colours are removed in `src/index.css`, so nothing else can be used by accident.
 - One font: Inter, self-hosted.
-- Two animations only: the EMI figure counts up (`AnimatedINR` in `src/components/ui.jsx`) and tools fade when switching tabs (`src/App.jsx`). Both are turned off for people who set "reduce motion" on their device.
+- Motion (Framer Motion) shares one set of timings in `src/components/motion.js`: soft springs with no bounce, staggered reveals, and exits faster than entrances. Everything is instant for people who turn on "reduce motion" on their device.
+  - Rolling digits on headline figures (`RollingINR` in `src/components/ui.jsx`)
+  - Sliding tab indicator, tool cross-fade and staggered results (`src/App.jsx`, `ui.jsx`)
+  - Per-tool visuals in `src/components/visuals.jsx`: loan ring (EMI), self-drawing balance curve with a draggable year marker (Schedule), month calendar where saved months drop away (Prepayment), side-by-side growing bars and a sliding "Cheaper" frame (Compare), salary bar with a safe-limit marker (Affordability), centre-zero change beam (Rate change)
+  - Micro-interactions: slider thumbs grow when grabbed, buttons press in, the download arrow turns into a tick, the dark theme spreads out as a circle from the toggle, and FAQ answers open smoothly
 - The maths lives in `src/lib/finance.js` and is tested in `src/lib/finance.test.js`.

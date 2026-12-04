@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { maxLoanForEmi, formatINR } from '../lib/finance.js'
-import { Field, GroupLabel, Headline, Row, ToolLayout } from '../components/ui.jsx'
+import { Field, GroupLabel, Headline, Reveal, RollingINR, Row, ToolLayout } from '../components/ui.jsx'
+import { IncomeBar } from '../components/visuals.jsx'
 import { LIMITS } from '../lib/limits.js'
 
 export default function AffordabilityTool() {
@@ -33,8 +34,11 @@ export default function AffordabilityTool() {
         <>
           <Headline label="Maximum loan you can safely take"
             note={budget > 0 ? null : 'Your existing EMIs already use up this share of your salary.'}>
-            <span className="num">{formatINR(maxLoan)}</span>
+            <RollingINR value={maxLoan} />
           </Headline>
+          <Reveal className="border-t border-line py-6">
+            <IncomeBar salary={salary} existing={existing} newEmi={affordableEmi} share={share} />
+          </Reveal>
           <dl>
             <Row label={`EMI budget (${share}% of salary)`} value={formatINR((salary * share) / 100)} />
             <Row label="Less existing EMIs" value={formatINR(existing)} />

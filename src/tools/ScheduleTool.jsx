@@ -1,6 +1,9 @@
 import { useState } from 'react'
+import { AnimatePresence, m } from 'framer-motion'
 import { loanSummary, yearlySchedule, formatINR } from '../lib/finance.js'
-import { AnimatedINR, Headline, ToolLayout } from '../components/ui.jsx'
+import { Headline, Reveal, RollingINR, ToolLayout } from '../components/ui.jsx'
+import { BalanceCurve } from '../components/visuals.jsx'
+import { useMotionTokens } from '../components/motion.js'
 import LoanFields from './LoanFields.jsx'
 
 // Excel number format with Indian digit grouping (12,34,56,789)
@@ -9,10 +12,11 @@ const INR_FORMAT = '[>=10000000]"₹"##\\,##\\,##\\,##0;[>=100000]"₹"##\\,##\\
 export default function ScheduleTool({ loan, setLoan }) {
   const s = loanSummary(loan.amount, loan.rate, loan.years)
   const rows = yearlySchedule(loan.amount, loan.rate, loan.years)
-  const [busy, setBusy] = useState(false)
+  const [state, setState] = useState('idle') // idle | busy | done
+  const t = useMotionTokens()
 
   async function download() {
-    setBusy(true)
+    setState('busy')
     try {
       const { default: writeExcelFile } = await import('write-excel-file/browser')
       const money = (v) => ({ value: Math.round(v), format: INR_FORMAT })
@@ -29,8 +33,10 @@ export default function ScheduleTool({ loan, setLoan }) {
       ]
       await writeExcelFile(data, { columns: [{ width: 22 }, { width: 18 }, { width: 18 }, { width: 18 }] })
         .toFile(`emi-schedule-${loan.amount}-${loan.rate}pct-${loan.years}y.xlsx`)
-    } finally {
-      setBusy(false)
+      setState('done')
+      setTimeout(() => setState('idle'), 2200)
+    } catch {
+      setState('idle')
     }
   }
 
@@ -41,17 +47,30 @@ export default function ScheduleTool({ loan, setLoan }) {
       inputs={<LoanFields loan={loan} setLoan={setLoan} />}
       results={
         <>
-          <Headline label="Monthly EMI"><AnimatedINR value={s.emi} /></Headline>
-          <button
-            type="button"
-            onClick={download}
-            disabled={busy}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 font-medium text-on-accent disabled:opacity-60 sm:w-auto"
-          >
-            <svg aria-hidden="true" viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M10 3v10m0 0 4-4m-4 4-4-4M4 16h12" /></svg>
-            {busy ? 'Preparing…' : 'Download as Excel'}
-          </button>
-          <div className="mt-6">
+          <Headline label="Monthly EMI"><RollingINR value={s.emi} /></Headline>
+          <Reveal>
+            <m.button
+              type="button"
+              onClick={download}
+              disabled={state === 'busy'}
+              whileHover="hover"
+              whileTap={{ scale: t.reduce ? 1 : 0.97 }}
+              className="flex h-11 w-full items-center justify-center gap-2 overflow-hidden rounded-lg bg-accent px-5 font-medium text-on-accent disabled:opacity-60 sm:w-auto"
+            >
+              <AnimatePresence mode="popLayout" initial={false}>
+                <m.svg key={state === 'done' ? 'tick' : 'arrow'} aria-hidden="true" viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
+                  initial={{ y: t.reduce ? 0 : -14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: t.reduce ? 0 : 14, opacity: 0, transition: t.exit }} transition={t.spring}
+                  variants={{ hover: { y: t.reduce ? 0 : 2 } }}>
+                  {state === 'done' ? <path d="m4 10.5 4 4 8-9" /> : <path d="M10 3v10m0 0 4-4m-4 4-4-4M4 16h12" />}
+                </m.svg>
+              </AnimatePresence>
+              {state === 'busy' ? 'Preparing…' : state === 'done' ? 'Downloaded' : 'Download as Excel'}
+            </m.button>
+          </Reveal>
+          <Reveal className="mt-8 border-t border-line pt-6">
+            <BalanceCurve amount={loan.amount} rate={loan.rate} years={loan.years} />
+          </Reveal>
+          <Reveal className="mt-8">
             <table className="num w-full text-right text-sm">
               <caption className="sr-only">Year-by-year repayment schedule</caption>
               <thead>
@@ -63,17 +82,19 @@ export default function ScheduleTool({ loan, setLoan }) {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
-                  <tr key={r.year} className="border-b border-line last:border-0">
+                {rows.map((r, i) => (
+                  <m.tr key={r.year} className="border-b border-line last:border-0"
+                    initial={{ opacity: t.reduce ? 1 : 0 }} animate={{ opacity: 1 }}
+                    transition={t.reduce ? t.enter : { duration: 0.3, delay: 0.35 + i * 0.025 }}>
                     <td className="py-2.5 pr-2 text-left">{r.year}</td>
                     <td className="px-2 py-2.5">{formatINR(r.principal)}</td>
                     <td className="px-2 py-2.5">{formatINR(r.interest)}</td>
                     <td className="py-2.5 pl-2">{formatINR(r.balance)}</td>
-                  </tr>
+                  </m.tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </Reveal>
         </>
       }
     />

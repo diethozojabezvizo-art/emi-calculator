@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { loanSummary, formatINR } from '../lib/finance.js'
-import { AnimatedINR, Field, GroupLabel, Headline, Row, ToolLayout } from '../components/ui.jsx'
+import { Field, GroupLabel, Headline, Reveal, RollingINR, Row, ToolLayout } from '../components/ui.jsx'
+import { ChangeBeam } from '../components/visuals.jsx'
 import LoanFields from './LoanFields.jsx'
 import { LIMITS } from '../lib/limits.js'
 
@@ -30,7 +31,10 @@ export default function RateChangeTool({ loan, setLoan }) {
       }
       results={
         <>
-          <Headline label={`New EMI at ${newRate}%`} note={label}><AnimatedINR value={next.emi} /></Headline>
+          <Headline label={`New EMI at ${newRate}%`} note={label}><RollingINR value={next.emi} /></Headline>
+          <Reveal className="border-t border-line py-6">
+            <ChangeBeam pct={(diff / (now.emi || 1)) * 100} />
+          </Reveal>
           <dl>
             <Row label={`Current EMI at ${loan.rate}%`} value={formatINR(now.emi)} />
             <Row label="Change per month" value={signed(diff)} strong />

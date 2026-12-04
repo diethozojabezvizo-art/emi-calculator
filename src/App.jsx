@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from 'framer-motion'
+import { flushSync } from 'react-dom'
+import { AnimatePresence, LazyMotion, domMax, m } from 'framer-motion'
+import { useMotionTokens } from './components/motion.js'
 import { FAQ } from './faq.js'
 import EmiTool from './tools/EmiTool.jsx'
 import ScheduleTool from './tools/ScheduleTool.jsx'
@@ -18,12 +20,29 @@ const TOOLS = [
 ]
 
 function useTheme() {
-  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'))
+  const [dark, setDarkState] = useState(() => document.documentElement.classList.contains('dark'))
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
     document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', dark ? '#000000' : '#FFFFFF'))
     try { localStorage.setItem('theme', dark ? 'dark' : 'light') } catch { /* private mode */ }
   }, [dark])
+  // The new theme spreads out as a circle from the toggle button (where the browser supports it).
+  const setDark = (next, origin) => {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!document.startViewTransition || reduce || !origin) return setDarkState(next)
+    const r = origin.getBoundingClientRect()
+    const x = r.left + r.width / 2, y = r.top + r.height / 2
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
+    const vt = document.startViewTransition(() => {
+      flushSync(() => setDarkState(next))
+    })
+    vt.ready.then(() => {
+      document.documentElement.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { duration: 520, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' },
+      )
+    })
+  }
   return [dark, setDark]
 }
 
@@ -33,6 +52,7 @@ const initialTab = () => {
 }
 
 function Tabs({ active, onChange }) {
+  const t = useMotionTokens()
   const refs = useRef({})
   const onKeyDown = (e) => {
     const i = TOOLS.findIndex((t) => t.id === active)
@@ -46,23 +66,27 @@ function Tabs({ active, onChange }) {
   return (
     <div role="tablist" aria-label="Loan tools" onKeyDown={onKeyDown}
       className="grid grid-cols-3 border-b border-line sm:flex sm:gap-8">
-      {TOOLS.map((t) => {
-        const selected = t.id === active
+      {TOOLS.map((tool) => {
+        const selected = tool.id === active
         return (
           <button
-            key={t.id}
-            ref={(el) => { refs.current[t.id] = el }}
+            key={tool.id}
+            ref={(el) => { refs.current[tool.id] = el }}
             role="tab"
-            id={`tab-${t.id}`}
+            id={`tab-${tool.id}`}
             aria-selected={selected}
             aria-controls="tool-panel"
             tabIndex={selected ? 0 : -1}
-            onClick={() => onChange(t.id)}
-            className={`-mb-px min-h-11 border-b-2 px-1 py-3 text-[15px] font-medium whitespace-nowrap ${
-              selected ? 'border-accent text-accent' : 'border-transparent hover:text-head'
+            onClick={() => onChange(tool.id)}
+            className={`relative -mb-px min-h-11 px-1 py-3 text-[15px] font-medium whitespace-nowrap transition-colors duration-200 ${
+              selected ? 'text-accent' : 'hover:text-head'
             }`}
           >
-            {t.label}
+            {tool.label}
+            {selected && (
+              <m.span layoutId="tab-indicator" transition={t.spring} aria-hidden="true"
+                className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-accent" />
+            )}
           </button>
         )
       })}
@@ -71,24 +95,32 @@ function Tabs({ active, onChange }) {
 }
 
 function ThemeToggle({ dark, setDark }) {
+  const t = useMotionTokens()
   return (
-    <button
+    <m.button
       type="button"
-      onClick={() => setDark(!dark)}
+      onClick={(e) => setDark(!dark, e.currentTarget)}
+      whileTap={{ scale: t.reduce ? 1 : 0.92 }}
       aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-      className="flex size-11 items-center justify-center rounded-full border border-line text-head hover:border-head"
+      className="flex size-11 items-center justify-center overflow-hidden rounded-full border border-line text-head transition-colors duration-200 hover:border-head"
     >
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        {dark ? (
-          <>
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-          </>
-        ) : (
-          <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" />
-        )}
-      </svg>
-    </button>
+      <AnimatePresence mode="popLayout" initial={false}>
+        <m.svg key={dark ? 'sun' : 'moon'} aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
+          initial={{ rotate: t.reduce ? 0 : -90, scale: t.reduce ? 1 : 0.4, opacity: 0 }}
+          animate={{ rotate: 0, scale: 1, opacity: 1 }}
+          exit={{ rotate: t.reduce ? 0 : 90, scale: t.reduce ? 1 : 0.4, opacity: 0, transition: t.exit }}
+          transition={t.spring}>
+          {dark ? (
+            <>
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+            </>
+          ) : (
+            <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" />
+          )}
+        </m.svg>
+      </AnimatePresence>
+    </m.button>
   )
 }
 
@@ -101,11 +133,11 @@ function Faq() {
           <details key={q} className="border-b border-line">
             <summary className="flex min-h-11 items-center justify-between gap-6 py-4 font-medium">
               {q}
-              <svg aria-hidden="true" viewBox="0 0 20 20" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-                <path d="M4 10h12" /><path className="faq-icon-v" d="M10 4v12" />
+              <svg aria-hidden="true" viewBox="0 0 20 20" className="faq-icon size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <path d="M4 10h12" /><path d="M10 4v12" />
               </svg>
             </summary>
-            <p className="max-w-2xl pb-5">{a}</p>
+            <p className="faq-answer max-w-2xl pb-5">{a}</p>
           </details>
         ))}
       </div>
@@ -117,7 +149,7 @@ export default function App() {
   const [dark, setDark] = useTheme()
   const [tab, setTab] = useState(initialTab)
   const [loan, setLoan] = useState({ amount: 2500000, rate: 8.1, years: 24 })
-  const reduce = useReducedMotion()
+  const t = useMotionTokens()
 
   const select = (id) => {
     setTab(id)
@@ -133,7 +165,7 @@ export default function App() {
   const { Component } = TOOLS.find((t) => t.id === tab)
 
   return (
-    <LazyMotion features={domAnimation} strict>
+    <LazyMotion features={domMax} strict>
     <div className="mx-auto max-w-6xl px-5 sm:px-8">
       <header className="flex h-20 items-center justify-between">
         <a href="./" className="text-lg font-semibold tracking-tight text-head">EMI Calculator</a>
@@ -148,7 +180,7 @@ export default function App() {
 
         <Tabs active={tab} onChange={select} />
 
-        {/* Animation 2 of 2: a gentle fade when switching tools. */}
+        {/* Tools cross-fade with a slight lift when switching. */}
         <AnimatePresence mode="wait" initial={false}>
           <m.div
             key={tab}
@@ -156,10 +188,9 @@ export default function App() {
             role="tabpanel"
             aria-labelledby={`tab-${tab}`}
             className="pt-10 sm:pt-12"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: reduce ? 0 : 0.22, ease: 'easeOut' }}
+            initial={{ opacity: 0, y: t.reduce ? 0 : 10 }}
+            animate={{ opacity: 1, y: 0, transition: t.enter }}
+            exit={{ opacity: 0, y: t.reduce ? 0 : -6, transition: t.exit }}
           >
             <Component loan={loan} setLoan={setLoan} />
           </m.div>

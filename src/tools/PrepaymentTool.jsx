@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { prepaymentEffect, formatINR, formatMonths } from '../lib/finance.js'
-import { Field, GroupLabel, Headline, Row, ToolLayout } from '../components/ui.jsx'
+import { Field, GroupLabel, Headline, Reveal, RollingINR, Row, ToolLayout } from '../components/ui.jsx'
+import { MonthGrid } from '../components/visuals.jsx'
 import LoanFields from './LoanFields.jsx'
 
 export default function PrepaymentTool({ loan, setLoan }) {
@@ -30,8 +31,16 @@ export default function PrepaymentTool({ loan, setLoan }) {
       results={
         <>
           <Headline label="Interest saved" note={`by paying ${formatINR(payment)} after ${formatMonths(when)}`}>
-            <span className="num">{formatINR(p.interestSaved)}</span>
+            <RollingINR value={p.interestSaved} />
           </Headline>
+          <Reveal className="border-t border-line py-6">
+            <MonthGrid total={months} kept={p.newMonths} prepayMonth={when} />
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+              <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-body" />Months you pay</span>
+              <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-body opacity-25" />Months saved</span>
+              <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-accent" />Part payment</span>
+            </div>
+          </Reveal>
           <dl>
             <Row label="Time saved" value={formatMonths(p.monthsSaved)} strong />
             <Row label="New loan tenure" value={formatMonths(p.newMonths)} />
