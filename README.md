@@ -1,4 +1,4 @@
-# EMI Calculator India
+# EMI Calculator
 
 A minimalist loan EMI calculator in Indian rupees. Six tools: EMI, repayment schedule (with Excel download), prepayment planner, loan comparison, affordability check and rate change check.
 

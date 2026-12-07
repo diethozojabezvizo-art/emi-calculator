@@ -174,7 +174,7 @@ export default function App() {
 
       <main className="pb-16">
         <div className="pt-6 pb-10 sm:pt-10 sm:pb-12">
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">EMI calculator for India</h1>
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">EMI calculator</h1>
           <p className="mt-3 max-w-xl text-[17px]">Plan your home, car or personal loan. Simple tools, in rupees, with nothing to sign up for.</p>
         </div>
 
