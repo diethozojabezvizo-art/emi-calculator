@@ -24,14 +24,14 @@ export default function RoiTool() {
       inputs={
         <>
           <GroupLabel>Cost</GroupLabel>
-          <Field label="Total fees and living cost" value={cost} onChange={setCost} min={100000} max={10000000} step={50000} kind="money" />
+          <Field label="Total course cost (fees + living)" value={cost} onChange={setCost} min={100000} max={10000000} step={50000} kind="money" />
           <Field label="Course length" value={courseYears} onChange={setCourseYears} min={1} max={4} step={1} kind="years" />
           <Field label="Salary you give up (per year)" value={oldSalary} onChange={setOldSalary} min={0} max={5000000} step={50000} kind="money" hint="0 if you're a fresher" />
           <GroupLabel>After the course</GroupLabel>
           <Field label="Expected salary (per year)" value={newSalary} onChange={setNewSalary} min={100000} max={10000000} step={50000} kind="money" />
           <Field label="Old salary growth" value={oldGrowth} onChange={setOldGrowth} min={0} max={20} step={0.5} kind="percent" />
           <Field label="New salary growth" value={newGrowth} onChange={setNewGrowth} min={0} max={25} step={0.5} kind="percent" />
-          <Field label="Look ahead" value={horizon} onChange={setHorizon} min={3} max={30} step={1} kind="years" />
+          <Field label="Years counted after the course" value={horizon} onChange={setHorizon} min={3} max={30} step={1} kind="years" />
           <Field label="Discount rate" value={discount} onChange={setDiscount} min={0} max={20} step={0.5} kind="percent" hint="return you could earn elsewhere" />
         </>
       }

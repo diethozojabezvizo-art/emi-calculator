@@ -90,3 +90,14 @@ test('invest vs prepay: zero return means prepaying wins', () => {
   assert.ok(r.prepay.corpus > r.invest.corpus)
   assert.ok(r.prepay.monthsSaved > 0)
 })
+
+import { stepUpEmi } from './finance.js'
+
+test('step-up EMI: 0% growth equals the flat EMI; growth starts lower and ends higher', () => {
+  const same = stepUpEmi(2500000, 8.1, 24, 0)
+  assert.equal(formatINR(same.firstEmi), '₹19,715')
+  const s = stepUpEmi(2500000, 8.1, 24, 5)
+  assert.ok(s.firstEmi < s.flatEmi && s.lastEmi > s.flatEmi)
+  assert.ok(Math.abs(s.lastEmi - s.firstEmi * Math.pow(1.05, 23)) < 0.01)
+  assert.ok(s.totalInterest > s.flatInterest)
+})

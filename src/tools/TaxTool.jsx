@@ -17,7 +17,7 @@ export default function TaxTool({ edu }) {
         <>
           <GroupLabel>Your tax</GroupLabel>
           <Field label="Your income tax slab" value={slab} onChange={setSlab} min={5} max={30} step={5} kind="percent" hint="4% cess is added" />
-          <Field label="Today's value at" value={discount} onChange={setDiscount} min={0} max={15} step={0.5} kind="percent" hint="for present value" />
+          <Field label="Discount rate" value={discount} onChange={setDiscount} min={0} max={15} step={0.5} kind="percent" hint="for present value" />
           <GroupLabel>Loan used</GroupLabel>
           <dl className="pt-2">
             <Row label="Loan balance when EMIs start" value={formatINR(r.startBalance)} />

@@ -19,6 +19,14 @@
   --c-on-accent: #ffffff;
   /* hairlines are the body grey at low opacity, not a new colour */
   --c-line: color-mix(in srgb, #757575 28%, transparent);
+  /* page is a soft grey tint, cards are white and float on it */
+  --c-page: color-mix(in srgb, #757575 7%, #ffffff);
+  /* big result numbers: one step darker than body text, still grey */
+  --c-strong: color-mix(in srgb, #757575 65%, #000000);
+  --c-surface: #ffffff;
+  --c-shadow: 0 1px 2px color-mix(in srgb, #000000 6%, transparent), 0 8px 24px -6px color-mix(in srgb, #000000 10%, transparent);
+  --c-shadow-hover: 0 2px 4px color-mix(in srgb, #000000 6%, transparent), 0 18px 40px -10px color-mix(in srgb, #000000 16%, transparent);
+  --c-glow: color-mix(in srgb, #1f6feb 10%, transparent);
   color-scheme: light;
 }
 .dark {
@@ -26,6 +34,12 @@
   --c-head: #ffffff;
   --c-body: #a3a3a3;
   --c-line: color-mix(in srgb, #757575 45%, transparent);
+  --c-page: #000000;
+  --c-strong: color-mix(in srgb, #a3a3a3 65%, #ffffff);
+  --c-surface: color-mix(in srgb, #ffffff 5%, #000000);
+  --c-shadow: 0 0 0 1px color-mix(in srgb, #ffffff 4%, transparent), 0 10px 30px -8px color-mix(in srgb, #000000 80%, transparent);
+  --c-shadow-hover: 0 0 0 1px color-mix(in srgb, #ffffff 8%, transparent), 0 20px 44px -10px color-mix(in srgb, #1f6feb 22%, transparent);
+  --c-glow: color-mix(in srgb, #1f6feb 16%, transparent);
   color-scheme: dark;
 }
 
@@ -38,11 +52,13 @@
   --color-accent: var(--c-accent);
   --color-on-accent: var(--c-on-accent);
   --color-line: var(--c-line);
+  --color-surface: var(--c-surface);
+  --color-strong: var(--c-strong);
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 }
 
 html {
-  background: var(--c-bg);
+  background: var(--c-page);
   color: var(--c-body);
   -webkit-text-size-adjust: 100%;
 }
@@ -187,4 +203,58 @@ input[type='range']:active::-moz-range-thumb {
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+
+/* ---- Cards, shadows, background glow ---- */
+.card {
+  background: var(--c-surface);
+  box-shadow: var(--c-shadow);
+  border-radius: 1.25rem;
+  transition: box-shadow 300ms cubic-bezier(0.22, 1, 0.36, 1), transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) {
+  .card-lift:hover {
+    box-shadow: var(--c-shadow-hover);
+    transform: translateY(-2px);
+  }
+}
+/* Two soft accent glows drift slowly behind the page. */
+.bg-glow {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.bg-glow::before,
+.bg-glow::after {
+  content: '';
+  position: absolute;
+  width: 60vmax;
+  height: 60vmax;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, var(--c-glow), transparent);
+  filter: blur(20px);
+  animation: drift 26s ease-in-out infinite alternate;
+}
+.bg-glow::before { top: -25vmax; left: -15vmax; }
+.bg-glow::after { bottom: -30vmax; right: -20vmax; animation-duration: 32s; animation-delay: -8s; }
+@keyframes drift {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(8vmax, 6vmax) scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bg-glow::before, .bg-glow::after { animation: none; }
+  .card { transition: none; }
+}
+
+/* Phones: tabs are one swipeable row, with a soft fade on the right hinting there is more. */
+@media (max-width: 767px) {
+  .tab-scroll {
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    mask-image: linear-gradient(to right, #000 85%, transparent);
+  }
+  .tab-scroll::-webkit-scrollbar { display: none; }
 }

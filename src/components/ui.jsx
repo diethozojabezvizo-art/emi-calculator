@@ -128,12 +128,13 @@ export function Reveal({ children, className, as = 'div' }) {
 
 /* Standard tool layout: inputs left, results right; stacked on small screens. */
 export function ToolLayout({ title, intro, inputs, results }) {
+  const t = useMotionTokens()
   return (
     <section aria-labelledby="tool-title">
       <h2 id="tool-title" className="text-xl font-semibold tracking-tight sm:text-2xl">{title}</h2>
       <p className="mt-1.5 max-w-xl">{intro}</p>
       <div className="mt-8 grid gap-10 md:grid-cols-2 md:gap-14">
-        <div className="-my-4">{inputs}</div>
+        <m.div className="card card-lift self-start px-5 py-4 sm:px-8 sm:py-6" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={t.enter}>{inputs}</m.div>
         <ResultsPanel>{results}</ResultsPanel>
       </div>
     </section>
@@ -143,7 +144,7 @@ export function ToolLayout({ title, intro, inputs, results }) {
 function ResultsPanel({ children }) {
   const t = useMotionTokens()
   return (
-    <m.div className="self-start rounded-2xl border border-line p-5 sm:p-8"
+    <m.div className="card card-lift self-start p-5 sm:p-8"
       variants={listVariants(t)} initial="hidden" animate="show">
       {children}
     </m.div>
@@ -154,7 +155,7 @@ export function Headline({ label, children, note }) {
   return (
     <Reveal className="pb-6">
       <p className="text-sm">{label}</p>
-      <p className="mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">{children}</p>
+      <p className="mt-2 text-4xl font-semibold tracking-tight text-strong sm:text-5xl">{children}</p>
       {note && <p className="mt-2 text-sm">{note}</p>}
     </Reveal>
   )

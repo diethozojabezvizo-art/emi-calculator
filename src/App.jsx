@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { AnimatePresence, LazyMotion, domMax, m } from 'framer-motion'
 import { useMotionTokens } from './components/motion.js'
 import { FAQ } from './faq.js'
+import Logo from './components/Logo.jsx'
 import EmiTool from './tools/EmiTool.jsx'
 import ScheduleTool from './tools/ScheduleTool.jsx'
 import PrepaymentTool from './tools/PrepaymentTool.jsx'
@@ -73,7 +74,7 @@ function Tabs({ active, onChange }) {
   }
   return (
     <div role="tablist" aria-label="Loan tools" onKeyDown={onKeyDown}
-      className="grid grid-cols-2 border-b border-line md:grid-cols-5">
+      className="tab-scroll -mx-5 flex snap-x overflow-x-auto border-b border-line px-5 md:mx-0 md:grid md:grid-cols-5 md:overflow-visible md:px-0">
       {TOOLS.map((tool) => {
         const selected = tool.id === active
         return (
@@ -85,8 +86,8 @@ function Tabs({ active, onChange }) {
             aria-selected={selected}
             aria-controls="tool-panel"
             tabIndex={selected ? 0 : -1}
-            onClick={() => onChange(tool.id)}
-            className={`relative -mb-px min-h-11 px-1 py-3 text-base font-medium whitespace-nowrap transition-colors duration-200 ${
+            onClick={(e) => { onChange(tool.id); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }) }}
+            className={`relative -mb-px min-h-11 shrink-0 snap-start px-4 py-3 text-base font-medium whitespace-nowrap transition-colors duration-200 md:px-1 ${
               selected ? 'text-accent' : 'hover:text-head'
             }`}
           >
@@ -110,7 +111,7 @@ function ThemeToggle({ dark, setDark }) {
       onClick={(e) => setDark(!dark, e.currentTarget)}
       whileTap={{ scale: t.reduce ? 1 : 0.92 }}
       aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-      className="flex size-11 items-center justify-center overflow-hidden rounded-full border border-line text-head transition-colors duration-200 hover:border-head"
+      className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line text-head transition-colors duration-200 hover:border-head"
     >
       <AnimatePresence mode="popLayout" initial={false}>
         <m.svg key={dark ? 'sun' : 'moon'} aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
@@ -136,9 +137,11 @@ function Faq() {
   return (
     <section aria-labelledby="faq-title" className="mt-24 sm:mt-32">
       <h2 id="faq-title" className="text-xl font-semibold tracking-tight sm:text-2xl">EMI in simple words</h2>
-      <div className="mt-6 border-t border-line">
-        {FAQ.map(({ q, a }) => (
-          <details key={q} className="border-b border-line">
+      <div className="card mt-6 px-5 sm:px-8">
+        {FAQ.map(({ q, a }, i) => (
+          <m.details key={q} className="border-b border-line last:border-b-0"
+            initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-40px' }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1], delay: i * 0.05 }}>
             <summary className="flex min-h-11 items-center justify-between gap-6 py-4 font-medium">
               {q}
               <svg aria-hidden="true" viewBox="0 0 20 20" className="faq-icon size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
@@ -146,7 +149,7 @@ function Faq() {
               </svg>
             </summary>
             <p className="faq-answer max-w-2xl pb-5">{a}</p>
-          </details>
+          </m.details>
         ))}
       </div>
     </section>
@@ -175,9 +178,13 @@ export default function App() {
 
   return (
     <LazyMotion features={domMax} strict>
+    <div className="bg-glow" aria-hidden="true" />
     <div className="mx-auto max-w-6xl px-5 sm:px-8">
-      <header className="flex h-20 items-center justify-between">
-        <a href="./" className="text-lg font-semibold tracking-tight text-head">EMI Calculator</a>
+      <header className="flex h-20 items-center justify-between gap-3">
+        <a href="./" className="group flex items-center gap-2.5 text-head" aria-label="Magnitude, home">
+          <Logo className="size-8 transition-transform duration-300 group-hover:-rotate-6" />
+          <span className="text-lg font-semibold tracking-tight">Magnitude</span>
+        </a>
         <ThemeToggle dark={dark} setDark={setDark} />
       </header>
 
@@ -208,7 +215,7 @@ export default function App() {
         <Faq />
       </main>
 
-      <footer className="pb-10 pt-2 text-sm">
+      <footer className="pb-10 pt-4 text-sm">
         Estimates for planning only. Check final figures with your bank.
       </footer>
     </div>

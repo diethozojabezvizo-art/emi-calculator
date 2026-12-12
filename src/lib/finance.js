@@ -253,3 +253,35 @@ export function investVsPrepay({ amount, rate, years, extra, returnPct, taxPct }
     invest: { interest: baseInterest, corpus: afterTax(corpusB, contribB) },
   }
 }
+
+// ---------- Step-up EMI ----------
+// The EMI starts lower and rises by a fixed % each year, set so the loan
+// still ends on time. Finds the starting EMI by bisection.
+function stepUpRun(principal, annualRate, years, growthPct, start) {
+  const r = annualRate / 1200
+  let bal = principal, interest = 0, paid = 0
+  const emis = []
+  for (let y = 0; y < years; y++) {
+    const e = start * Math.pow(1 + growthPct / 100, y)
+    emis.push(e)
+    for (let k = 0; k < 12; k++) {
+      const i = bal * r
+      interest += i
+      const pay = Math.min(e, bal + i)
+      paid += pay
+      bal = bal + i - pay
+    }
+  }
+  return { bal, interest, paid, emis }
+}
+
+export function stepUpEmi(principal, annualRate, years, growthPct) {
+  const flat = emi(principal, annualRate, Math.round(years * 12))
+  let lo = 0, hi = flat
+  for (let i = 0; i < 100; i++) {
+    const mid = (lo + hi) / 2
+    if (stepUpRun(principal, annualRate, years, growthPct, mid).bal > 0) lo = mid; else hi = mid
+  }
+  const run = stepUpRun(principal, annualRate, years, growthPct, hi)
+  return { firstEmi: hi, lastEmi: run.emis.at(-1), emis: run.emis, totalInterest: run.interest, flatEmi: flat, flatInterest: flat * years * 12 - principal }
+}
