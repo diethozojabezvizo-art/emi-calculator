@@ -86,7 +86,7 @@ function Tabs({ active, onChange }) {
             aria-controls="tool-panel"
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(tool.id)}
-            className={`relative -mb-px min-h-11 px-1 py-3 text-[15px] font-medium whitespace-nowrap transition-colors duration-200 ${
+            className={`relative -mb-px min-h-11 px-1 py-3 text-base font-medium whitespace-nowrap transition-colors duration-200 ${
               selected ? 'text-accent' : 'hover:text-head'
             }`}
           >
@@ -181,7 +181,7 @@ export default function App() {
         <ThemeToggle dark={dark} setDark={setDark} />
       </header>
 
-      <main className="pb-16">
+      <main className="pb-4">
         <div className="pt-6 pb-10 sm:pt-10 sm:pb-12">
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">EMI calculator</h1>
           <p className="mt-3 max-w-xl text-[17px]">Plan your home, car, personal or education loan. Simple tools, in rupees, with nothing to sign up for.</p>
@@ -208,7 +208,7 @@ export default function App() {
         <Faq />
       </main>
 
-      <footer className="border-t border-line py-8 text-sm">
+      <footer className="pb-10 pt-2 text-sm">
         Estimates for planning only. Check final figures with your bank.
       </footer>
     </div>
