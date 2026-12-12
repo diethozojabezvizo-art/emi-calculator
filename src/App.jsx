@@ -33,10 +33,11 @@ function useTheme() {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
     document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', dark ? '#000000' : '#FFFFFF'))
-    try { localStorage.setItem('theme', dark ? 'dark' : 'light') } catch { /* private mode */ }
   }, [dark])
   // The new theme spreads out as a circle from the toggle button (where the browser supports it).
   const setDark = (next, origin) => {
+    // Remember only a choice made with the toggle; everyone else starts in dark mode.
+    try { localStorage.setItem('theme-choice', next ? 'dark' : 'light') } catch { /* private mode */ }
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
     if (!document.startViewTransition || reduce || !origin) return setDarkState(next)
     const r = origin.getBoundingClientRect()
