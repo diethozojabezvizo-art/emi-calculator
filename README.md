@@ -1,6 +1,6 @@
 # EMI Calculator
 
-A minimalist loan EMI calculator in Indian rupees. Six tools: EMI, repayment schedule (with Excel download), prepayment planner, loan comparison, affordability check and rate change check.
+A minimalist loan EMI calculator in Indian rupees. Ten tools: EMI, repayment schedule (with Excel download), prepayment planner, loan comparison, affordability check, rate change check, education loan planner (payout in parts, moratorium, interest while studying, rising floating rate, present value), tax saving under Section 80E, return on your degree (NPV, IRR, payback) and invest or prepay.
 
 Built with React, Vite, Tailwind CSS and Framer Motion. No server needed: it is a static site that runs free on GitHub Pages.
 

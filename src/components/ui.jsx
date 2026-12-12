@@ -47,7 +47,7 @@ export function RollingINR({ value }) {
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v))
 
 /* A labelled number box paired with a slider. */
-export function Field({ label, value, onChange, min, max, step, kind = 'money', hint }) {
+export function Field({ label, value, onChange, min, max, step, kind = 'money', hint, unit }) {
   const id = useId()
   const [draft, setDraft] = useState(null)
   const pct = ((clamp(value, min, max) - min) / (max - min)) * 100
@@ -55,7 +55,7 @@ export function Field({ label, value, onChange, min, max, step, kind = 'money', 
   const show = (v) =>
     kind === 'money' ? formatINR(v) : String(Number(v.toFixed(2)))
   const fmtEnd = (v) =>
-    kind === 'money' ? formatINR(v) : kind === 'percent' ? `${v}%` : kind === 'years' ? `${v} ${v === 1 ? 'yr' : 'yrs'}` : `${v} mo`
+    kind === 'money' ? formatINR(v) : kind === 'percent' ? `${v}%` : kind === 'years' ? `${v} ${v === 1 ? 'yr' : 'yrs'}` : kind === 'count' ? String(v) : `${v} mo`
 
   const commit = (text) => {
     const n = parseFloat(String(text).replace(/[^\d.]/g, ''))
@@ -87,6 +87,7 @@ export function Field({ label, value, onChange, min, max, step, kind = 'money', 
           {kind === 'percent' && <span className="pl-1" aria-hidden="true">%</span>}
           {kind === 'years' && <span className="pl-1.5" aria-hidden="true">yrs</span>}
           {kind === 'months' && <span className="pl-1.5" aria-hidden="true">mo</span>}
+          {kind === 'count' && unit && <span className="pl-1.5" aria-hidden="true">{unit}</span>}
         </div>
       </div>
       <input

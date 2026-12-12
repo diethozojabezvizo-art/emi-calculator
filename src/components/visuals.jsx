@@ -261,3 +261,55 @@ export function ChangeBeam({ pct }) {
     </div>
   )
 }
+
+/* Education loan: a timeline strip — course years with each payout marked, the grace period, then EMIs. */
+export function LoanTimeline({ courseYears, graceMonths, repayYears, tranches }) {
+  const t = useMotionTokens()
+  const study = courseYears * 12
+  const total = study + graceMonths + repayYears * 12 || 1
+  const w = (mo) => `${(mo / total) * 100}%`
+  const seg = (key, width, cls, delay) => (
+    <m.div key={key} className={`h-full origin-left ${cls}`} style={{ width }}
+      initial={{ scaleX: t.reduce ? 1 : 0 }} animate={{ scaleX: 1 }} transition={t.reduce ? t.spring : { ...t.soft, delay }} />
+  )
+  return (
+    <div role="img" aria-label={`${courseYears} years of study, ${graceMonths} months grace, then ${repayYears} years of EMIs. Loan paid out in ${tranches.length} parts.`}>
+      <div className="relative">
+        <div className="flex h-3 gap-0.5 overflow-hidden rounded-full">
+          {seg('s', w(study), 'bg-body', 0.05)}
+          {graceMonths > 0 && seg('g', w(graceMonths), 'bg-line', 0.15)}
+          {seg('r', w(repayYears * 12), 'bg-accent', 0.25)}
+        </div>
+        {tranches.map((tr, i) => (
+          <m.span key={i} className="absolute -top-1.5 h-6 w-0.5 rounded-full bg-head" style={{ left: w(tr.month) }}
+            initial={{ opacity: 0, y: t.reduce ? 0 : -4 }} animate={{ opacity: 1, y: 0 }}
+            transition={t.reduce ? t.spring : { ...t.enter, delay: 0.3 + i * 0.08 }} />
+        ))}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+        <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-body" />Course</span>
+        {graceMonths > 0 && <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-line" />Grace</span>}
+        <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-accent" />EMIs</span>
+        <span className="flex items-center gap-2"><i className="h-3 w-0.5 rounded-full bg-head" />Money paid out</span>
+      </div>
+    </div>
+  )
+}
+
+/* Small bar chart, one bar per year, rising in a wave. */
+export function YearBars({ values, label = 'Year' }) {
+  const t = useMotionTokens()
+  const max = Math.max(...values, 1)
+  return (
+    <div aria-hidden="true">
+      <div className="flex h-24 items-end gap-1.5 border-b border-line">
+        {values.map((v, i) => (
+          <m.div key={i} className="flex-1 origin-bottom rounded-t-sm bg-accent" style={{ height: '100%' }}
+            initial={{ scaleY: t.reduce ? v / max : 0 }} animate={{ scaleY: v / max }}
+            transition={t.reduce ? t.spring : { ...t.soft, delay: 0.1 + i * 0.05 }} />
+        ))}
+      </div>
+      <div className="num mt-1.5 flex justify-between text-xs"><span>{label} 1</span><span>{label} {values.length}</span></div>
+    </div>
+  )
+}
