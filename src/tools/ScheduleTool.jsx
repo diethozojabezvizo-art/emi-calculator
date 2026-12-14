@@ -20,6 +20,8 @@ export default function ScheduleTool({ loan, setLoan }) {
   const s = loanSummary(loan.amount, loan.rate, loan.years)
   const d = datedSchedule(loan.amount, loan.rate, loan.years, /^\d{4}-\d{2}$/.test(start) ? start : nextMonth())
   const rows = d.byFy
+  const SHOWN = 15
+  const first = d.rows.slice(0, SHOWN)
   const [state, setState] = useState('idle') // idle | busy | done
   const t = useMotionTokens()
 
@@ -46,8 +48,8 @@ export default function ScheduleTool({ loan, setLoan }) {
         ...d.rows.map((r) => [{ value: r.month }, { value: r.label }, money(r.principal + r.interest), money(r.principal), money(r.interest), money(r.balance)]),
       ]
       await writeExcelFile([
-        { data: summary, sheet: 'By year', columns: [{ width: 24 }, { width: 8 }, { width: 18 }, { width: 18 }, { width: 18 }] },
         { data: monthly, sheet: 'Every month', columns: [{ width: 9 }, { width: 12 }, { width: 14 }, { width: 14 }, { width: 14 }, { width: 16 }], stickyRowsCount: 1 },
+        { data: summary, sheet: 'By year', columns: [{ width: 24 }, { width: 8 }, { width: 18 }, { width: 18 }, { width: 18 }] },
       ])
         .toFile(`emi-schedule-${loan.amount}-${loan.rate}pct-${loan.years}y.xlsx`)
       setState('done')
@@ -60,7 +62,7 @@ export default function ScheduleTool({ loan, setLoan }) {
   return (
     <ToolLayout
       title="Repayment schedule"
-      intro="See how much of the loan and how much interest you pay each year, what is left, and the date of your last EMI."
+      intro="See how much of each EMI goes to the loan and how much to interest, what is left, and the date of your last EMI."
       inputs={
         <>
           <LoanFields loan={loan} setLoan={setLoan} />
@@ -98,28 +100,45 @@ export default function ScheduleTool({ loan, setLoan }) {
           </Reveal>
           <Reveal className="mt-8">
             <table className="num w-full text-right text-sm">
-              <caption className="pb-3 text-left font-sans text-xs">By financial year (April to March), the same way your bank's interest certificate shows it for tax. The Excel file also has every month.</caption>
+              <caption className="pb-3 text-left font-sans text-xs">Month by month, {first.length < d.rows.length ? `your first ${first.length} EMIs` : 'every EMI'}. Financial years run April to March, the way your bank's interest certificate shows them for tax.</caption>
               <thead>
                 <tr className="border-b border-line">
-                  <th scope="col" className="py-2.5 pr-2 text-left font-medium">Year</th>
-                  <th scope="col" className="px-2 py-2.5 font-medium">Loan repaid</th>
+                  <th scope="col" className="py-2.5 pr-2 text-left font-medium">No.</th>
+                  <th scope="col" className="px-2 py-2.5 text-left font-medium">Month</th>
+                  <th scope="col" className="hidden px-2 py-2.5 font-medium sm:table-cell">EMI</th>
+                  <th scope="col" className="px-2 py-2.5 font-medium">Principal</th>
                   <th scope="col" className="px-2 py-2.5 font-medium">Interest</th>
-                  <th scope="col" className="py-2.5 pl-2 font-medium">Balance</th>
+                  <th scope="col" className="py-2.5 pl-2 font-medium">Balance left</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r, i) => (
-                  <m.tr key={r.fy} className="border-b border-line last:border-0"
-                    initial={{ opacity: t.reduce ? 1 : 0 }} animate={{ opacity: 1 }}
-                    transition={t.reduce ? t.enter : { duration: 0.3, delay: 0.35 + i * 0.025 }}>
-                    <td className="py-2.5 pr-2 text-left">{r.fy.slice(3)}{r.emis < 12 && <span className="block text-xs">{r.emis} EMIs</span>}</td>
-                    <td className="px-2 py-2.5">{formatINR(r.principal)}</td>
-                    <td className="px-2 py-2.5">{formatINR(r.interest)}</td>
-                    <td className="py-2.5 pl-2">{formatINR(r.balance)}</td>
-                  </m.tr>
-                ))}
+                {first.flatMap((r, i) => {
+                  const cells = [
+                    <m.tr key={r.month} className="border-b border-line last:border-0"
+                      initial={{ opacity: t.reduce ? 1 : 0 }} animate={{ opacity: 1 }}
+                      transition={t.reduce ? t.enter : { duration: 0.3, delay: 0.35 + i * 0.02 }}>
+                      <td className="py-2.5 pr-2 text-left">{r.month}</td>
+                      <td className="px-2 py-2.5 text-left">{r.label}</td>
+                      <td className="hidden px-2 py-2.5 sm:table-cell">{formatINR(r.principal + r.interest)}</td>
+                      <td className="px-2 py-2.5">{formatINR(r.principal)}</td>
+                      <td className="px-2 py-2.5">{formatINR(r.interest)}</td>
+                      <td className="py-2.5 pl-2">{formatINR(r.balance)}</td>
+                    </m.tr>,
+                  ]
+                  if (i === 0 || r.fy !== first[i - 1].fy) {
+                    cells.unshift(
+                      <tr key={`fy-${r.fy}`} className="border-b border-line">
+                        <th scope="rowgroup" colSpan={6} className="pt-4 pb-1.5 text-left font-sans text-xs font-semibold uppercase tracking-wider">{r.fy}</th>
+                      </tr>,
+                    )
+                  }
+                  return cells
+                })}
               </tbody>
             </table>
+            {first.length < d.rows.length && (
+              <p className="mt-3 text-sm">The full schedule, every month to {d.last}, is in the Excel file above.</p>
+            )}
           </Reveal>
         </>
       }
