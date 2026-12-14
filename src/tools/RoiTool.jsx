@@ -11,7 +11,7 @@ const PAY_RISE = 8 // % a year, the same for both salaries
 export default function RoiTool({ edu }) {
   const [cost, setCost] = useState(2618000)
   const [oldSalary, setOldSalary] = useState(0)
-  const [newSalary, setNewSalary] = useState(2000000)
+  const [newSalary, setNewSalary] = useState(2500000)
   const courseYears = edu.courseYears
   const r = mbaReturn({
     cost, courseYears, oldSalary, newSalary,
@@ -26,7 +26,7 @@ export default function RoiTool({ edu }) {
       intro="Enter three numbers to see how soon the higher salary earns back what the course cost you."
       inputs={
         <>
-          <Field label="Total course cost (fees + living)" value={cost} onChange={setCost} min={100000} max={10000000} step={10000} kind="money" hint="all of it, loan or not" />
+          <Field label="Total course cost (fees + other loans)" value={cost} onChange={setCost} min={100000} max={10000000} step={10000} kind="money" hint="all of it, loan or not" />
           <Field label="Salary you'd get without the course (per year)" value={oldSalary} onChange={setOldSalary} min={0} max={5000000} step={50000} kind="money" hint="your job now, or with your degree" />
           <Field label="Salary you expect after the course (per year)" value={newSalary} onChange={setNewSalary} min={0} max={10000000} step={50000} kind="money" />
           <p className="pt-2 text-xs">
