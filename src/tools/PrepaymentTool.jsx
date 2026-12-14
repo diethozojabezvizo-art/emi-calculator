@@ -27,12 +27,15 @@ export default function PrepaymentTool({ loan, setLoan }) {
   const [month, setMonth] = useState(36)
   const [every, setEvery] = useState('once')
   const [lower, setLower] = useState('tenure')
+  const [chargePct, setChargePct] = useState(0)
   const months = loan.years * 12
   const maxMonth = Math.max(1, months - 1)
   const when = Math.min(month, maxMonth)
   const payment = Math.min(amount, loan.amount)
-  const p = prepaymentPlan(loan.amount, loan.rate, loan.years, { amount: payment, start: when, every, lower })
-  const saved = payment > 0 ? Math.max(0, p.interestSaved) : 0
+  const p = prepaymentPlan(loan.amount, loan.rate, loan.years, { amount: payment, start: when, every, lower, chargePct })
+  const hasCharge = chargePct > 0 && payment > 0
+  const net = payment > 0 ? (hasCharge ? p.netSaved : Math.max(0, p.interestSaved)) : 0
+  const loss = net < 0
   const lowerEmi = lower === 'emi'
 
   return (
@@ -50,6 +53,8 @@ export default function PrepaymentTool({ loan, setLoan }) {
             min={0} max={loan.amount} step={every === 'month' ? 1000 : 10000} kind="money" />
           <Field label={every === 'once' ? 'Paid after EMI number' : 'Starting after EMI number'} value={when} onChange={setMonth}
             min={1} max={maxMonth} step={1} kind="months" hint={`after ${formatMonths(when)}`} />
+          <Field label="Prepayment charge" value={chargePct} onChange={setChargePct}
+            min={0} max={5} step={0.5} kind="percent" hint="Fixed-rate loans may charge this, plus 18% GST. Floating-rate home loans for individuals usually don't." />
           <Segmented label="What do you want the extra payment to do?" value={lower} onChange={setLower}
             options={[['tenure', 'Finish loan sooner'], ['emi', 'Pay less each month']]} />
           <p className="pt-2 text-sm">
@@ -63,8 +68,8 @@ export default function PrepaymentTool({ loan, setLoan }) {
       }
       results={
         <>
-          <Headline label="Interest saved" note={payment > 0 ? `by paying ${formatINR(payment)} ${EVERY[every]}, from ${formatMonths(when)} in` : 'Move the amount slider to add an extra payment'}>
-            <RollingINR value={saved} />
+          <Headline label={loss ? 'You lose after the charge and GST' : hasCharge ? 'Interest saved after charge and GST' : 'Interest saved'} note={payment > 0 ? `by paying ${formatINR(payment)} ${EVERY[every]}, from ${formatMonths(when)} in` : 'Move the amount slider to add an extra payment'}>
+            <RollingINR value={Math.abs(net)} />
           </Headline>
           {lowerEmi ? (
             <Reveal className="border-t border-line py-6">
@@ -92,11 +97,14 @@ export default function PrepaymentTool({ loan, setLoan }) {
               ? <Row label="Monthly EMI drops by" value={formatINR(p.emi - p.newEmi)} strong />
               : <Row label="Time saved" value={formatMonths(p.monthsSaved)} strong />}
             {!lowerEmi && <Row label="Loan now ends after" value={formatMonths(p.newMonths)} />}
+            {hasCharge && <Row label="Interest saved before charge" value={formatINR(Math.max(0, p.interestSaved))} />}
+            {hasCharge && <Row label={`Prepayment charge (${chargePct}%)`} value={formatINR(p.charge)} />}
+            {hasCharge && <Row label="GST on charge (18%)" value={formatINR(p.gst)} />}
             {every !== 'once' && <Row label="Total extra you pay" value={formatINR(p.totalPrepaid)} />}
             <Row label="Interest without extra payments" value={formatINR(p.baseInterest)} />
             <Row label="Interest with extra payments" value={formatINR(p.newInterest)} />
           </dl>
-          <p className="mt-3 text-xs">Floating-rate home loans for individuals usually have no prepayment charge. Check with your bank for fixed-rate loans.</p>
+          <p className="mt-3 text-xs">Floating-rate home loans for individuals usually have no prepayment charge. Fixed-rate loans may charge a few percent of each extra payment; enter it above if your bank does. Banks add 18% GST on top of the charge, and the saving above already takes both off.</p>
         </>
       }
     />

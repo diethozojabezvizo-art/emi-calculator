@@ -284,3 +284,14 @@ test('step-up year table: EMI rises each year, principal adds up, loan cleared',
   assert.ok(Math.abs(principal - 2618000) < 1)
   assert.ok(rows.at(-1).balance < 1)
 })
+
+test('prepayment charge: a % of each extra payment plus 18% GST, taken off the interest saved', () => {
+  const free = prepaymentPlan(2618000, 6.75, 10, { amount: 500000, start: 36 })
+  const p = prepaymentPlan(2618000, 6.75, 10, { amount: 500000, start: 36, chargePct: 2 })
+  assert.ok(Math.abs(p.charge - 10000) < 1e-6)
+  assert.ok(Math.abs(p.gst - 1800) < 1e-6)
+  assert.ok(Math.abs(p.totalCharge - 11800) < 1e-6)
+  assert.ok(Math.abs(p.netSaved - (free.interestSaved - 11800)) < 1e-6)
+  const big = prepaymentPlan(2618000, 6.75, 10, { amount: 100000, start: 117, chargePct: 5 })
+  assert.ok(big.netSaved < 0)
+})

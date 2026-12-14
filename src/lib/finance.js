@@ -345,16 +345,18 @@ export function stepUpYears(principal, annualRate, years, growthPct) {
 }
 
 // ---------- Part payments: once, every year or every month ----------
+// Banks add 18% GST on top of any prepayment charge.
+export const GST_ON_CHARGE = 0.18
 // `start` is the EMI number after which the first part payment is made.
 // lower = 'tenure' keeps the EMI and ends the loan sooner (what most banks do);
 // lower = 'emi' keeps the end date and recalculates a smaller EMI after each payment.
-export function prepaymentPlan(principal, annualRate, years, { amount, start, every = 'once', lower = 'tenure' }) {
+export function prepaymentPlan(principal, annualRate, years, { amount, start, every = 'once', lower = 'tenure', chargePct = 0 }) {
   const months = Math.round(years * 12)
   const r = annualRate / 1200
   const baseEmi = emi(principal, annualRate, months)
   const baseInterest = baseEmi * months - principal
   const paysIn = (m) => m >= start && (every === 'month' || (every === 'year' ? (m - start) % 12 === 0 : m === start))
-  let balance = principal, monthly = baseEmi, interest = 0, prepaid = 0, m = 0
+  let balance = principal, monthly = baseEmi, interest = 0, prepaid = 0, charge = 0, m = 0
   while (balance > 0.005 && m < months) {
     m++
     const i = balance * r
@@ -364,6 +366,7 @@ export function prepaymentPlan(principal, annualRate, years, { amount, start, ev
       const extra = Math.min(amount, balance)
       balance -= extra
       prepaid += extra
+      charge += (extra * chargePct) / 100
       if (lower === 'emi' && balance > 0.005) monthly = emi(balance, annualRate, months - m)
     }
   }
@@ -371,6 +374,8 @@ export function prepaymentPlan(principal, annualRate, years, { amount, start, ev
     emi: baseEmi, newEmi: lower === 'emi' ? monthly : baseEmi,
     baseInterest, newInterest: interest, interestSaved: baseInterest - interest,
     newMonths: m, monthsSaved: months - m, totalPrepaid: prepaid,
+    charge, gst: charge * GST_ON_CHARGE, totalCharge: charge * (1 + GST_ON_CHARGE),
+    netSaved: baseInterest - interest - charge * (1 + GST_ON_CHARGE),
   }
 }
 
