@@ -23,7 +23,7 @@ function Segmented({ value, onChange, options, label }) {
 const EVERY = { once: 'one time', year: 'every year', month: 'every month' }
 
 export default function PrepaymentTool({ loan, setLoan }) {
-  const [amount, setAmount] = useState(500000)
+  const [amount, setAmount] = useState(0)
   const [month, setMonth] = useState(36)
   const [every, setEvery] = useState('once')
   const [lower, setLower] = useState('tenure')
@@ -32,6 +32,7 @@ export default function PrepaymentTool({ loan, setLoan }) {
   const when = Math.min(month, maxMonth)
   const payment = Math.min(amount, loan.amount)
   const p = prepaymentPlan(loan.amount, loan.rate, loan.years, { amount: payment, start: when, every, lower })
+  const saved = payment > 0 ? Math.max(0, p.interestSaved) : 0
   const lowerEmi = lower === 'emi'
 
   return (
@@ -43,16 +44,18 @@ export default function PrepaymentTool({ loan, setLoan }) {
           <GroupLabel>Your loan</GroupLabel>
           <LoanFields loan={loan} setLoan={setLoan} />
           <GroupLabel>Extra payment</GroupLabel>
-          <Segmented label="How often" value={every} onChange={(v) => { setEvery(v); if (v === 'month' && amount > 50000) setAmount(5000); if (v !== 'month' && amount < 50000) setAmount(v === 'year' ? 100000 : 500000) }}
+          <Segmented label="How often" value={every} onChange={(v) => { setEvery(v); if (v === 'month' && amount > 50000) setAmount(5000) }}
             options={[['once', 'Once'], ['year', 'Every year'], ['month', 'Every month']]} />
           <Field label={every === 'once' ? 'Amount' : `Amount ${EVERY[every]}`} value={payment} onChange={setAmount}
-            min={every === 'month' ? 1000 : 10000} max={loan.amount} step={every === 'month' ? 1000 : 10000} kind="money" />
+            min={0} max={loan.amount} step={every === 'month' ? 1000 : 10000} kind="money" />
           <Field label={every === 'once' ? 'Paid after EMI number' : 'Starting after EMI number'} value={when} onChange={setMonth}
             min={1} max={maxMonth} step={1} kind="months" hint={`after ${formatMonths(when)}`} />
           <Segmented label="What do you want the extra payment to do?" value={lower} onChange={setLower}
             options={[['tenure', 'Finish loan sooner'], ['emi', 'Pay less each month']]} />
           <p className="pt-2 text-sm">
-            {lowerEmi
+            {payment <= 0
+              ? <>Add an extra payment above to see how it changes your loan.</>
+              : lowerEmi
               ? <>Same end date, smaller EMI. Your EMI drops from <span className="num">{formatINR(p.emi)}</span> to <span className="num">{formatINR(p.newEmi)}</span>.</>
               : <>Same EMI, loan ends earlier (saves more interest). It ends in {formatMonths(p.newMonths)} instead of {formatMonths(months)}.</>}
           </p>
@@ -60,8 +63,8 @@ export default function PrepaymentTool({ loan, setLoan }) {
       }
       results={
         <>
-          <Headline label="Interest saved" note={`by paying ${formatINR(payment)} ${EVERY[every]}, from ${formatMonths(when)} in`}>
-            <RollingINR value={p.interestSaved} />
+          <Headline label="Interest saved" note={payment > 0 ? `by paying ${formatINR(payment)} ${EVERY[every]}, from ${formatMonths(when)} in` : 'Move the amount slider to add an extra payment'}>
+            <RollingINR value={saved} />
           </Headline>
           {lowerEmi ? (
             <Reveal className="border-t border-line py-6">

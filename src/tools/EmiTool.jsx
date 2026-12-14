@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
-import { loanSummary, stepUpEmi, trueRate, formatINR } from '../lib/finance.js'
+import { loanSummary, stepUpEmi, stepUpYears, trueRate, formatINR } from '../lib/finance.js'
 import { Field, Headline, Reveal, RollingINR, Row, ToolLayout } from '../components/ui.jsx'
 import { IncomeBar, LoanRing, YearBars } from '../components/visuals.jsx'
 import { useMotionTokens } from '../components/motion.js'
@@ -49,11 +49,54 @@ function ShareLink({ loan }) {
   }
   return (
     <button type="button" onClick={copy}
-      className="mt-6 flex min-h-11 items-center gap-2 rounded-lg border border-line px-4 text-[15px] font-medium text-head transition-colors duration-150 hover:border-head">
+      className="flex min-h-11 items-center gap-2 rounded-lg border border-line px-4 text-[15px] font-medium text-head transition-colors duration-150 hover:border-head">
       <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         {copied ? <path d="m4 10.5 4 4 8-9" /> : <><path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5l-1 1" /><path d="M11.5 8.5a3.5 3.5 0 0 0-5 0L4 11a3.5 3.5 0 0 0 5 5l1-1" /></>}
       </svg>
       <span aria-live="polite">{copied ? 'Link copied' : 'Copy link to these numbers'}</span>
+    </button>
+  )
+}
+
+// Excel number format with Indian digit grouping (12,34,56,789)
+const INR_FORMAT = '[>=10000000]"₹"##\\,##\\,##\\,##0;[>=100000]"₹"##\\,##\\,##0;"₹"##,##0'
+
+/* Downloads the step-up EMI for every year of the loan as an Excel file. */
+function StepUpDownload({ loan, growth }) {
+  const [state, setState] = useState('idle') // idle | busy | done
+  const download = async () => {
+    setState('busy')
+    try {
+      const { default: writeExcelFile } = await import('write-excel-file/browser')
+      const rows = stepUpYears(loan.amount, loan.rate, loan.years, growth)
+      const money = (v) => ({ value: Math.round(v), format: INR_FORMAT })
+      const head = (v) => ({ value: v, fontWeight: 'bold' })
+      const sum = (k) => rows.reduce((s, r) => s + r[k], 0)
+      const data = [
+        [head('Loan amount'), money(loan.amount)],
+        [head('Interest rate (% per year)'), { value: loan.rate }],
+        [head('Tenure (years)'), { value: loan.years }],
+        [head('EMI rises each year by (%)'), { value: growth }],
+        [],
+        ['Year', 'Monthly EMI', 'Paid this year', 'Interest', 'Principal', 'Balance at year end'].map(head),
+        ...rows.map((r) => [{ value: r.year }, money(r.emi), money(r.paid), money(r.interest), money(r.principal), money(r.balance)]),
+        [head('Total'), null, money(sum('paid')), money(sum('interest')), money(sum('principal')), null],
+      ]
+      await writeExcelFile(data, { sheet: 'Step-up EMI', columns: [{ width: 26 }, { width: 16 }, { width: 16 }, { width: 16 }, { width: 16 }, { width: 20 }] })
+        .toFile(`step-up-emi-${loan.amount}-${loan.rate}pct-${loan.years}y-${growth}pct.xlsx`)
+      setState('done')
+      setTimeout(() => setState('idle'), 2200)
+    } catch {
+      setState('idle')
+    }
+  }
+  return (
+    <button type="button" onClick={download} disabled={state === 'busy'}
+      className="flex min-h-11 items-center gap-2 rounded-lg border border-line px-4 text-[15px] font-medium text-head transition-colors duration-150 hover:border-head disabled:opacity-60">
+      <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {state === 'done' ? <path d="m4 10.5 4 4 8-9" /> : <path d="M10 3v10m0 0 4-4m-4 4-4-4M4 16h12" />}
+      </svg>
+      <span aria-live="polite">{state === 'busy' ? 'Preparing…' : state === 'done' ? 'Downloaded' : 'Download step-up EMI (Excel)'}</span>
     </button>
   )
 }
@@ -144,7 +187,10 @@ export default function EmiTool({ loan, setLoan }) {
             </div>
           </Expand>
 
-          <ShareLink loan={loan} />
+          <div className="mt-6 flex flex-wrap gap-3">
+            <ShareLink loan={loan} />
+            {stepUp && <StepUpDownload loan={loan} growth={growth} />}
+          </div>
         </>
       }
     />

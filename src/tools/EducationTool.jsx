@@ -135,7 +135,7 @@ export default function EducationTool({ edu, setEdu }) {
               )}
             </div>
           ))}
-          {fees.length < maxTerms && <AddButton onClick={addFee}>Add next term's fee</AddButton>}
+          {fees.length < maxTerms && <AddButton onClick={addFee}>Add a term</AddButton>}
 
           <GroupLabel>Other loans</GroupLabel>
           {others.length === 0 && <p className="pt-3 text-xs">Anything else you borrow, like a laptop or living costs. Add each amount when you take it.</p>}

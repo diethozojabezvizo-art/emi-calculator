@@ -322,6 +322,28 @@ export function stepUpEmi(principal, annualRate, years, growthPct) {
   return { firstEmi: hi, lastEmi: run.emis.at(-1), emis: run.emis, totalInterest: run.interest, flatEmi: flat, flatInterest: flat * years * 12 - principal }
 }
 
+// Year-by-year step-up schedule: the monthly EMI in each year, what you pay,
+// how it splits into interest and principal, and the balance at year end.
+export function stepUpYears(principal, annualRate, years, growthPct) {
+  const { firstEmi } = stepUpEmi(principal, annualRate, years, growthPct)
+  const r = annualRate / 1200
+  let bal = principal
+  const rows = []
+  for (let y = 0; y < years; y++) {
+    const e = firstEmi * Math.pow(1 + growthPct / 100, y)
+    let paid = 0, interest = 0
+    for (let k = 0; k < 12; k++) {
+      const i = bal * r
+      const pay = Math.min(e, bal + i)
+      interest += i
+      paid += pay
+      bal = bal + i - pay
+    }
+    rows.push({ year: y + 1, emi: e, paid, interest, principal: paid - interest, balance: Math.max(bal, 0) })
+  }
+  return rows
+}
+
 // ---------- Part payments: once, every year or every month ----------
 // `start` is the EMI number after which the first part payment is made.
 // lower = 'tenure' keeps the EMI and ends the loan sooner (what most banks do);

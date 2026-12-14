@@ -40,8 +40,8 @@ function Column({ name, s, cheaper }) {
 }
 
 export default function CompareTool() {
-  const [a, setA] = useState({ amount: 2500000, rate: 8.1, years: 20 })
-  const [b, setB] = useState({ amount: 2500000, rate: 8.6, years: 20 })
+  const [a, setA] = useState({ amount: 2618000, rate: 6.75, years: 10 })
+  const [b, setB] = useState({ amount: 2618000, rate: 6.7, years: 10 })
   const sa = loanSummary(a.amount, a.rate, a.years)
   const sb = loanSummary(b.amount, b.rate, b.years)
   const diff = Math.round(sb.totalInterest) - Math.round(sa.totalInterest)

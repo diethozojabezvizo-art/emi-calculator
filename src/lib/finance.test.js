@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  stepUpYears,
   loanSummary, yearlySchedule, prepaymentEffect, maxLoanForEmi, emi, formatINR,
 } from './finance.js'
 
@@ -273,4 +274,13 @@ test('keep EMI: a rate change after EMIs start leaves the EMI unchanged', () => 
   const early = educationLoan({ ...base, rateChanges: [{ month: 13, rate: 9 }] })
   assert.ok(early.firstEmi > plain.firstEmi)
   assert.ok(Math.abs(early.maxEmi - early.firstEmi) < 0.01)
+})
+
+test('step-up year table: EMI rises each year, principal adds up, loan cleared', () => {
+  const rows = stepUpYears(2618000, 6.75, 10, 5)
+  assert.equal(rows.length, 10)
+  for (let i = 1; i < rows.length; i++) assert.ok(Math.abs(rows[i].emi / rows[i - 1].emi - 1.05) < 1e-9)
+  const principal = rows.reduce((s, r) => s + r.principal, 0)
+  assert.ok(Math.abs(principal - 2618000) < 1)
+  assert.ok(rows.at(-1).balance < 1)
 })

@@ -56,7 +56,7 @@ const MOVED = { tax: 'education', invest: 'emi', afford: 'emi', rate: 'emi' }
 const initialLoan = () => {
   const q = new URLSearchParams(location.search)
   const num = (k, min, max, d) => { const v = Number(q.get(k)); return q.has(k) && v >= min && v <= max ? v : d }
-  return { amount: num('amount', 100000, 50000000, 2500000), rate: num('rate', 1, 20, 8.1), years: Math.round(num('years', 1, 30, 24)) }
+  return { amount: num('amount', 100000, 50000000, 2618000), rate: num('rate', 1, 20, 6.75), years: Math.round(num('years', 1, 30, 10)) }
 }
 
 const initialTab = () => {
@@ -166,8 +166,8 @@ export default function App() {
   const [tab, setTab] = useState(initialTab)
   const [loan, setLoan] = useState(initialLoan)
   const [edu, setEdu] = useState({
-    fees: [400000, 600000], others: [], rate: 7, rateChanges: [],
-    courseYears: 2, payments: [], subsidy: false, moratoriumYears: 1, repayYears: 15, onRateChange: 'emi',
+    fees: [433000], others: [], rate: 6.75, rateChanges: [],
+    courseYears: 2, payments: [], subsidy: false, moratoriumYears: 1, repayYears: 10, onRateChange: 'emi',
   })
   const t = useMotionTokens()
 

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { educationLoan, mbaReturn, formatINR } from '../lib/finance.js'
+import { mbaReturn, formatINR } from '../lib/finance.js'
 import { Field, Headline, Reveal, Row, ToolLayout } from '../components/ui.jsx'
 import { YearBars } from '../components/visuals.jsx'
 
@@ -9,9 +9,8 @@ const YEARS_COUNTED = 10 // years of work after the course that we count
 const PAY_RISE = 8 // % a year, the same for both salaries
 
 export default function RoiTool({ edu }) {
-  const loan = educationLoan(edu)
-  const [cost, setCost] = useState(() => Math.round(loan.taken / 10000) * 10000 || 2000000)
-  const [oldSalary, setOldSalary] = useState(600000)
+  const [cost, setCost] = useState(2618000)
+  const [oldSalary, setOldSalary] = useState(0)
   const [newSalary, setNewSalary] = useState(2000000)
   const courseYears = edu.courseYears
   const r = mbaReturn({
@@ -29,7 +28,7 @@ export default function RoiTool({ edu }) {
         <>
           <Field label="Total course cost (fees + living)" value={cost} onChange={setCost} min={100000} max={10000000} step={10000} kind="money" hint="all of it, loan or not" />
           <Field label="Salary you'd get without the course (per year)" value={oldSalary} onChange={setOldSalary} min={0} max={5000000} step={50000} kind="money" hint="your job now, or with your degree" />
-          <Field label="Salary you expect after the course (per year)" value={newSalary} onChange={setNewSalary} min={100000} max={10000000} step={50000} kind="money" />
+          <Field label="Salary you expect after the course (per year)" value={newSalary} onChange={setNewSalary} min={0} max={10000000} step={50000} kind="money" />
           <p className="pt-2 text-xs">
             Course length ({courseYears} {courseYears === 1 ? 'year' : 'years'}) comes from the Education loan tab. We assume both salaries rise {PAY_RISE}% a year and count {YEARS_COUNTED} years after the course.
             {oldSalary > 0 && ' The salary you miss while you study counts as part of the cost.'}
