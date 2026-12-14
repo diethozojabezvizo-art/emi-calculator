@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
-import { loanSummary, stepUpEmi, formatINR } from '../lib/finance.js'
+import { loanSummary, stepUpEmi, trueRate, formatINR } from '../lib/finance.js'
 import { Field, Headline, Reveal, RollingINR, Row, ToolLayout } from '../components/ui.jsx'
-import { LoanRing, YearBars } from '../components/visuals.jsx'
+import { IncomeBar, LoanRing, YearBars } from '../components/visuals.jsx'
 import { useMotionTokens } from '../components/motion.js'
 import LoanFields from './LoanFields.jsx'
 
@@ -23,45 +23,89 @@ function Toggle({ on, onChange, label, hint }) {
   )
 }
 
+function Expand({ show, id, children }) {
+  const t = useMotionTokens()
+  return (
+    <AnimatePresence initial={false}>
+      {show && (
+        <m.div key={id} className="overflow-hidden"
+          initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1, transition: t.enter }}
+          exit={{ height: 0, opacity: 0, transition: t.exit }}>
+          {children}
+        </m.div>
+      )}
+    </AnimatePresence>
+  )
+}
+
+/* Copies a link that opens the site with these same loan numbers. */
+function ShareLink({ loan }) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    const url = `${location.origin}${location.pathname}?amount=${loan.amount}&rate=${loan.rate}&years=${loan.years}`
+    try { await navigator.clipboard.writeText(url) } catch { prompt('Copy this link', url) }
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+  return (
+    <button type="button" onClick={copy}
+      className="mt-6 flex min-h-11 items-center gap-2 rounded-lg border border-line px-4 text-[15px] font-medium text-head transition-colors duration-150 hover:border-head">
+      <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {copied ? <path d="m4 10.5 4 4 8-9" /> : <><path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5l-1 1" /><path d="M11.5 8.5a3.5 3.5 0 0 0-5 0L4 11a3.5 3.5 0 0 0 5 5l1-1" /></>}
+      </svg>
+      <span aria-live="polite">{copied ? 'Link copied' : 'Copy link to these numbers'}</span>
+    </button>
+  )
+}
+
 export default function EmiTool({ loan, setLoan }) {
   const [stepUp, setStepUp] = useState(false)
-  const [growth, setGrowth] = useState(1)
-  const t = useMotionTokens()
+  const [growth, setGrowth] = useState(5)
+  const [fee, setFee] = useState(0)
+  const [check, setCheck] = useState(false)
+  const [salary, setSalary] = useState(100000)
+  const [existing, setExisting] = useState(0)
+
   const flat = loanSummary(loan.amount, loan.rate, loan.years)
   const su = stepUpEmi(loan.amount, loan.rate, loan.years, growth)
   const interest = stepUp ? su.totalInterest : flat.totalInterest
+  const monthly = stepUp ? su.firstEmi : flat.emi
   const shown = { principal: loan.amount, interest, total: loan.amount + interest }
+  const cost = trueRate(loan.amount, loan.rate, flat.months, fee)
+
+  const sharePct = ((existing + monthly) / (salary || 1)) * 100
+  const thisPct = (monthly / (salary || 1)) * 100
 
   return (
     <ToolLayout
       title="Monthly EMI"
-      intro="Work out the monthly instalment for a home, car, personal or education loan."
+      intro="Your monthly instalment for a home, car, personal or education loan, and what the loan really costs."
       inputs={
         <>
           <LoanFields loan={loan} setLoan={setLoan} />
-          <Toggle on={stepUp} onChange={(on) => { setStepUp(on); if (on) setGrowth(1) }} label="Step-up EMI" hint="Start lower; the EMI rises every year as your salary grows" />
-          <AnimatePresence initial={false}>
-            {stepUp && (
-              <m.div key="growth" className="overflow-hidden"
-                initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1, transition: t.enter }}
-                exit={{ height: 0, opacity: 0, transition: t.exit }}>
-                <Field label="EMI rises each year by" value={growth} onChange={setGrowth} min={1} max={15} step={1} kind="percent" hint="5–10% is common" />
-              </m.div>
-            )}
-          </AnimatePresence>
+          <Field label="Processing fee and charges" value={fee} onChange={setFee} min={0} max={Math.max(100000, Math.round(loan.amount * 0.03))} step={500} kind="money" hint="₹0 if none" />
+          <Toggle on={stepUp} onChange={setStepUp} label="Step-up EMI" hint="Start lower; the EMI rises every year as your salary grows" />
+          <Expand show={stepUp} id="growth">
+            <Field label="EMI rises each year by" value={growth} onChange={setGrowth} min={1} max={15} step={1} kind="percent" hint="5–10% is common" />
+          </Expand>
+          <Toggle on={check} onChange={setCheck} label="See how much of your salary goes to EMI" hint="Optional" />
+          <Expand show={check} id="salary">
+            <Field label="Monthly take-home salary" value={salary} onChange={setSalary} min={10000} max={1000000} step={1000} kind="money" />
+            <Field label="EMIs you already pay" value={existing} onChange={setExisting} min={0} max={500000} step={500} kind="money" hint="₹0 if none" />
+          </Expand>
         </>
       }
       results={
         <>
           <Headline label={stepUp ? 'First-year EMI' : 'Monthly EMI'}
-            note={stepUp ? `rises ${growth}% a year · flat EMI would be ${formatINR(flat.emi)}` : null}>
-            <RollingINR value={stepUp ? su.firstEmi : flat.emi} />
+            note={stepUp ? `rises ${growth}% a year · a flat EMI would be ${formatINR(flat.emi)}` : null}>
+            <RollingINR value={monthly} />
           </Headline>
           <Reveal className="flex items-center gap-6 border-t border-line py-6 sm:gap-8">
             <LoanRing principal={shown.principal} interest={shown.interest} />
             <dl className="min-w-0 flex-1 space-y-4">
               <div>
-                <dt className="flex items-center gap-2 text-sm"><i className="size-2.5 rounded-full bg-accent" />Principal amount</dt>
+                <dt className="flex items-center gap-2 text-sm"><i className="size-2.5 rounded-full bg-accent" />Loan amount</dt>
                 <dd className="num mt-1 font-medium">{formatINR(shown.principal)}</dd>
               </div>
               <div>
@@ -70,24 +114,37 @@ export default function EmiTool({ loan, setLoan }) {
               </div>
             </dl>
           </Reveal>
-          <AnimatePresence initial={false}>
-            {stepUp && (
-              <m.div key="bars" className="overflow-hidden"
-                initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1, transition: t.enter }}
-                exit={{ height: 0, opacity: 0, transition: t.exit }}>
-                <div className="border-t border-line py-6">
-                  <YearBars values={su.emis} />
-                  <p className="mt-2 text-xs">EMI in each year of the loan.</p>
-                </div>
-              </m.div>
-            )}
-          </AnimatePresence>
+          <Expand show={stepUp} id="bars">
+            <div className="border-t border-line py-6">
+              <YearBars values={su.emis} />
+              <p className="mt-2 text-xs">EMI in each year of the loan.</p>
+            </div>
+          </Expand>
           <dl>
             {stepUp && <Row label="Last-year EMI" value={formatINR(su.lastEmi)} />}
             {stepUp && <Row label="Extra interest vs a flat EMI" value={formatINR(su.totalInterest - su.flatInterest)} />}
-            <Row label="Total amount payable" value={formatINR(shown.total)} strong />
+            <Row label="Total you pay the bank" value={formatINR(shown.total + fee)} strong />
+            {fee > 0 && <Row label="Money you actually get (after fees)" value={formatINR(loan.amount - fee)} />}
+            {fee > 0 && !stepUp && <Row label={`True interest rate with fees (bank says ${loan.rate}%)`} value={`${cost.toFixed(2)}%`} strong />}
           </dl>
+          {fee > 0 && !stepUp && <p className="mt-3 text-xs">The fee is paid on day one, so you repay EMIs on money you never got. Use the true rate to compare offers.</p>}
           {stepUp && <p className="mt-3 text-xs">Paying less early on means more interest overall. Not every bank offers step-up EMIs; ask yours.</p>}
+
+          <Expand show={check} id="afford">
+            <div className="mt-6 border-t border-line pt-6">
+              <p className="text-[15px] text-head">
+                {existing > 0
+                  ? <>Your EMIs take <span className="num font-semibold">{Math.round(sharePct)}%</span> of your salary. This loan alone takes <span className="num font-semibold">{Math.round(thisPct)}%</span>.</>
+                  : <>Your EMI takes <span className="num font-semibold">{Math.round(thisPct)}%</span> of your salary.</>}
+              </p>
+              <div className="mt-5"><IncomeBar salary={salary} existing={existing} newEmi={monthly} /></div>
+              <dl className="mt-4">
+                <Row label="Left each month after EMIs" value={formatINR(salary - existing - monthly)} strong />
+              </dl>
+            </div>
+          </Expand>
+
+          <ShareLink loan={loan} />
         </>
       }
     />

@@ -1,6 +1,6 @@
 # EMI Calculator
 
-A minimalist loan EMI calculator in Indian rupees. Ten tools: EMI, repayment schedule (with Excel download), prepayment planner, loan comparison, affordability check, rate change check, education loan planner (payout in parts, moratorium, interest while studying, rising floating rate, present value), tax saving under Section 80E, return on your degree (NPV, IRR, payback) and invest or prepay.
+A minimalist loan EMI calculator in Indian rupees. Six tools: EMI (with processing fee and true interest rate, step-up EMI, how much of your salary goes to EMI and a shareable link), repayment schedule (first EMI month, last EMI date, rows by financial year, Excel download with every month), prepayment planner (once, every year or every month; lower the loan years or the EMI), loan comparison, education loan planner (fees added term by term, other amounts added when taken, course plus a moratorium of 0 to 3 years (1 by default) with simple interest, interest paid month by month while studying, optional 3% PM-Vidyalaxmi subsidy, floating-rate changes from any month (keep the EMI and end earlier or later, or change the EMI), and Section 80E tax saving from the actual interest) and course ROI (payback years and yearly return against the Nifty 50).
 
 Built with React, Vite, Tailwind CSS and Framer Motion. No server needed: it is a static site that runs free on GitHub Pages.
 
@@ -36,6 +36,6 @@ The file `.github/workflows/deploy.yml` builds and publishes the site every time
 - Motion (Framer Motion) shares one set of timings in `src/components/motion.js`: soft springs with no bounce, staggered reveals, and exits faster than entrances. Everything is instant for people who turn on "reduce motion" on their device.
   - Rolling digits on headline figures (`RollingINR` in `src/components/ui.jsx`)
   - Sliding tab indicator, tool cross-fade and staggered results (`src/App.jsx`, `ui.jsx`)
-  - Per-tool visuals in `src/components/visuals.jsx`: loan ring (EMI), self-drawing balance curve with a draggable year marker (Schedule), tear-off desk calendar showing the last EMI month, with pages peeling away as a part payment shortens the loan (Prepayment), side-by-side growing bars and a sliding "Cheaper" frame (Compare), salary bar with a safe-limit marker (Affordability), centre-zero change beam (Rate change)
+  - Per-tool visuals in `src/components/visuals.jsx`: loan ring (EMI), self-drawing balance curve with a draggable year marker (Schedule), tear-off desk calendar showing the last EMI month, with pages peeling away as a part payment shortens the loan (Prepayment), side-by-side growing bars and a sliding "Cheaper" frame (Compare), salary bar with a safe-limit marker (EMI salary check)
   - Micro-interactions: slider thumbs grow when grabbed, buttons press in, the download arrow turns into a tick, the dark theme spreads out as a circle from the toggle, and FAQ answers open smoothly
 - The maths lives in `src/lib/finance.js` and is tested in `src/lib/finance.test.js`.

@@ -12,7 +12,7 @@ function LoanInputs({ name, loan, setLoan }) {
     <>
       <GroupLabel>{name}</GroupLabel>
       <Field label="Loan amount" value={loan.amount} onChange={set('amount')} {...LIMITS.amount} kind="money" />
-      <Field label="Interest rate (p.a.)" value={loan.rate} onChange={set('rate')} {...LIMITS.rate} kind="percent" />
+      <Field label="Interest rate (per year)" value={loan.rate} onChange={set('rate')} {...LIMITS.rate} kind="percent" />
       <Field label="Loan tenure" value={loan.years} onChange={set('years')} {...LIMITS.years} kind="years" />
     </>
   )

@@ -8,24 +8,16 @@ import EmiTool from './tools/EmiTool.jsx'
 import ScheduleTool from './tools/ScheduleTool.jsx'
 import PrepaymentTool from './tools/PrepaymentTool.jsx'
 import CompareTool from './tools/CompareTool.jsx'
-import AffordabilityTool from './tools/AffordabilityTool.jsx'
-import RateChangeTool from './tools/RateChangeTool.jsx'
 import EducationTool from './tools/EducationTool.jsx'
-import TaxTool from './tools/TaxTool.jsx'
 import RoiTool from './tools/RoiTool.jsx'
-import InvestTool from './tools/InvestTool.jsx'
 
 const TOOLS = [
   { id: 'emi', label: 'EMI', Component: EmiTool },
   { id: 'schedule', label: 'Schedule', Component: ScheduleTool },
   { id: 'prepayment', label: 'Prepayment', Component: PrepaymentTool },
   { id: 'compare', label: 'Compare', Component: CompareTool },
-  { id: 'afford', label: 'Affordability', Component: AffordabilityTool },
-  { id: 'rate', label: 'Rate change', Component: RateChangeTool },
   { id: 'education', label: 'Education loan', Component: EducationTool },
-  { id: 'tax', label: 'Tax saving', Component: TaxTool },
   { id: 'roi', label: 'ROI', Component: RoiTool },
-  { id: 'invest', label: 'Invest or prepay', Component: InvestTool },
 ]
 
 function useTheme() {
@@ -56,8 +48,20 @@ function useTheme() {
   return [dark, setDark]
 }
 
+// Old links: Tax saving lives on the Education loan tab; the salary check is on
+// the EMI tab; Invest or prepay and Rate change are gone.
+const MOVED = { tax: 'education', invest: 'emi', afford: 'emi', rate: 'emi' }
+
+// A shared link (?amount=…&rate=…&years=…) opens with those loan numbers.
+const initialLoan = () => {
+  const q = new URLSearchParams(location.search)
+  const num = (k, min, max, d) => { const v = Number(q.get(k)); return q.has(k) && v >= min && v <= max ? v : d }
+  return { amount: num('amount', 100000, 50000000, 2500000), rate: num('rate', 1, 20, 8.1), years: Math.round(num('years', 1, 30, 24)) }
+}
+
 const initialTab = () => {
-  const id = location.hash.slice(1)
+  const hash = location.hash.slice(1)
+  const id = MOVED[hash] || hash
   return TOOLS.some((t) => t.id === id) ? id : 'emi'
 }
 
@@ -75,7 +79,7 @@ function Tabs({ active, onChange }) {
   }
   return (
     <div role="tablist" aria-label="Loan tools" onKeyDown={onKeyDown}
-      className="tab-scroll -mx-5 flex snap-x overflow-x-auto border-b border-line px-5 md:mx-0 md:grid md:grid-cols-5 md:overflow-visible md:px-0">
+      className="tab-scroll -mx-5 flex snap-x overflow-x-auto border-b border-line px-5 md:mx-0 md:grid md:grid-cols-6 md:overflow-visible md:px-0">
       {TOOLS.map((tool) => {
         const selected = tool.id === active
         return (
@@ -160,13 +164,16 @@ function Faq() {
 export default function App() {
   const [dark, setDark] = useTheme()
   const [tab, setTab] = useState(initialTab)
-  const [loan, setLoan] = useState({ amount: 2500000, rate: 8.1, years: 24 })
-  const [edu, setEdu] = useState({ amount: 2620000, rate: 7, courseYears: 2, parts: 2, graceMonths: 12, payDuringStudy: 0, repayYears: 15, risePerYear: 0.25, riseForYears: 4, discountRate: 6 })
+  const [loan, setLoan] = useState(initialLoan)
+  const [edu, setEdu] = useState({
+    fees: [400000, 600000], others: [], rate: 7, rateChanges: [],
+    courseYears: 2, payments: [], subsidy: false, moratoriumYears: 1, repayYears: 15, onRateChange: 'emi',
+  })
   const t = useMotionTokens()
 
   const select = (id) => {
     setTab(id)
-    history.replaceState(null, '', id === 'emi' ? location.pathname : `#${id}`)
+    history.replaceState(null, '', `${location.pathname}${location.search}${id === 'emi' ? '' : `#${id}`}`)
   }
 
   useEffect(() => {
@@ -192,7 +199,7 @@ export default function App() {
       <main className="pb-4">
         <div className="pt-6 pb-10 sm:pt-10 sm:pb-12">
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">EMI calculator</h1>
-          <p className="mt-3 max-w-xl text-[17px]">Plan your home, car, personal or education loan. Simple tools, in rupees, with nothing to sign up for.</p>
+          <p className="mt-3 max-w-xl text-[17px]">Plan your home, car, personal or education loan.</p>
         </div>
 
         <Tabs active={tab} onChange={select} />

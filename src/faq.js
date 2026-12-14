@@ -14,8 +14,8 @@ export const FAQ = [
     a: 'Interest is charged on the balance you still owe. At the start the balance is highest, so most of each EMI goes to interest. As the balance falls, more of each EMI goes towards the principal.',
   },
   {
-    q: 'Does a part payment reduce my EMI or my tenure?',
-    a: 'Most banks keep the EMI the same and shorten the tenure, which saves the most interest. Some let you lower the EMI instead. Part payments on floating-rate home loans taken by individuals usually carry no penalty in India.',
+    q: 'Does a part payment finish my loan sooner or lower my EMI?',
+    a: 'Most banks keep the EMI the same and finish the loan sooner, which saves the most interest. Some let you pay less each month instead, with the same end date. Part payments on floating-rate home loans taken by individuals usually carry no penalty in India.',
   },
   {
     q: 'How much loan can I afford?',
